@@ -6,7 +6,7 @@
     <title>FamilyTree — manual do utilizador</title>
     <meta
       name="description"
-      content="Manual do utilizador do FamilyTree 1.1.2: instalação, leque, pessoas, relações, eventos, fotografias e documentos, vistas, GEDCOM, cópias de segurança e resolução de problemas."
+      content="Manual do utilizador do FamilyTree$11.2.0: instalação, leque, pessoas, relações, eventos, fotografias e documentos, vistas, GEDCOM, cópias de segurança e resolução de problemas."
     />
     <meta name="color-scheme" content="dark" />
     <link rel="stylesheet" href="../styles.css" />
@@ -31,7 +31,7 @@
             <a href="../documentation.html" hreflang="en" lang="en">EN</a>
             <span class="current" aria-current="true">PT</span>
           </span>
-          <a class="btn primary" href="../FamilyTree_1.1.2_x64_en-US.msi" download>Transferir</a>
+          <a class="btn primary" href="../FamilyTree_1.2.0_x64_en-US.msi" download>Transferir</a>
         </nav>
       </div>
     </header>
@@ -62,7 +62,7 @@
 
       <main class="doc-body">
         <h1>FamilyTree — manual do utilizador</h1>
-        <p class="lead">Versão 1.1.2 · Windows 10/11 · escrito para quem faz a investigação.</p>
+        <p class="lead">Versão 1.2.0 · Windows 10/11 · escrito para quem faz a investigação.</p>
 
         <h2 id="oque">1. O que é o FamilyTree</h2>
         <p>
@@ -81,7 +81,7 @@
 
         <h2 id="instalar">2. Instalação e primeiro arranque</h2>
         <ol>
-          <li>Transfira <code>FamilyTree_1.1.2_x64_en-US.msi</code> da página de apresentação e execute-o.</li>
+          <li>Transfira <code>FamilyTree_1.2.0_x64_en-US.msi</code> da página de apresentação e execute-o.</li>
           <li>
             O instalador não está assinado, por isso o SmartScreen do Windows pode pedir
             confirmação: escolha <em>Mais informações → Executar mesmo assim</em>.
@@ -107,10 +107,11 @@
         </figure>
         <ul>
           <li>
-            <strong>Controlos (esquerda)</strong> — procura da pessoa central, número de gerações,
-            abertura do leque, rotação, espaço entre sectores, zoom, o seletor <em>Vista</em>, modo
-            de cor, opções de datas/locais/lacunas/nomes abreviados e os botões
-            <em>Recentrar</em>, <em>Guardar PNG</em> e <em>Nova pessoa</em>.
+            <strong>Controlos (esquerda)</strong> — procura da pessoa central com <em>Nova pessoa</em>,
+            o seletor <em>Vista</em> e os controlos da vista aberta: aparência do leque (gerações,
+            abertura, orientação, espaço, zoom, cor e opções de visualização) quando o leque está
+            aberto, ou a profundidade da árvore no pedigree/descendentes. <em>Recentrar</em> e
+            <em>Guardar PNG</em> só aparecem onde fazem sentido.
           </li>
           <li>
             <strong>Gráfico (centro)</strong> — o leque, a tabela, as árvores ou uma das vistas. A
@@ -136,7 +137,7 @@
           <li><strong>Mover</strong> — arrastar com o botão esquerdo.</li>
           <li><strong>Abrir uma pessoa</strong> — clicar num sector; o painel abre e o leque recentra-se nela.</li>
           <li><strong>Procurar</strong> — escrever em <em>Pessoa central</em> e escolher um resultado; o leque recentra-se.</li>
-          <li><strong>Aparência</strong> — <em>Gerações</em> (1–8 anéis), <em>Abertura do leque</em> (60–360°), <em>Rotação</em>, <em>Espaço entre sectores</em>, cor por apelido ou local de nascimento e as quatro opções de visualização. As cores de apelido e de local vêm da base inteira, por isso nunca mudam quando altera as gerações.</li>
+          <li><strong>Aparência</strong> — <em>Gerações</em> (1–8 anéis), <em>Abertura do leque</em> (60–360°), <em>Espaço entre sectores</em>, <em>Zoom</em>, cor por apelido, geração ou local de nascimento (local de nascimento é o predefinido), as quatro opções de visualização e, no fim, a <em>Orientação</em> (quatro botões: topo, direita, baixo, esquerda). As cores de apelido e de local vêm da base inteira, por isso nunca mudam quando altera as gerações.</li>
           <li><strong>Guardar PNG</strong> — grava o leque atual como imagem.</li>
         </ul>
         <div class="note">
@@ -236,8 +237,8 @@
         <p>Todas são opções do seletor <em>Vista</em>; fechar uma vista volta ao leque.</p>
         <ul>
           <li><strong>Tabela</strong> — a lista de pessoas com filtros (nome, apelido, sexo, vivos/falecidos, local de nascimento) e colunas ordenáveis; um clique abre a pessoa.</li>
-          <li><strong>Pedigree</strong> — ascendentes para a direita, 2–6 gerações, em SVG simples com zoom, arrasto e clique para recentrar.</li>
-          <li><strong>Descendentes</strong> — filhos para baixo, 3, 5, 8, 13, 21 ou 34 gerações; os irmãos ficam lado a lado, as linhas nunca se cruzam e quem tem filhos mostra ao lado o cônjuge dessa união numa meia-caixa discreta (<span aria-hidden="true">⚭</span>), com <code>+N</code> para os outros casamentos.</li>
+          <li><strong>Pedigree</strong> — ascendentes para a direita, 2–6 gerações (escolhidas na zona <em>Árvore</em> do painel de controlos), em SVG simples com zoom, arrasto e clique para recentrar.</li>
+          <li><strong>Descendentes</strong> — filhos para baixo, 3, 5, 8, 13, 21 ou 34 gerações (a zona <em>Árvore</em> do painel guarda a profundidade de cada modo); os irmãos ficam lado a lado, as linhas nunca se cruzam e quem tem filhos mostra ao lado o cônjuge dessa união numa meia-caixa discreta (<span aria-hidden="true">⚭</span>), com <code>+N</code> para os outros casamentos.</li>
           <li><strong>Estatísticas</strong> — totais, mais antiga/mais recente, idade média à morte, endogamia (irmãos e primos do 1.º ao 4.º grau), apelidos, nascimentos e óbitos por década, locais de nascimento e lacunas dos dados.</li>
           <li><strong>Cronologia</strong> — todos os eventos datados por década ou por ano, empilhados por tipo.</li>
           <li><strong>Locais</strong> — eventos e pessoas agrupados por local, com filtro e ordenação.</li>
@@ -354,7 +355,7 @@
         </p>
         <p>
           <a class="btn primary" href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Enviar comentários</a>
-          <a class="btn ghost" href="../FamilyTree_1.1.2_x64_en-US.msi" download>Transferir o FamilyTree 1.1.2</a>
+          <a class="btn ghost" href="../FamilyTree_1.2.0_x64_en-US.msi" download>Transferir o FamilyTree$11.2.0</a>
         </p>
 
         <nav class="doc-nav" aria-label="Navegação da página">
@@ -366,7 +367,7 @@
 
     <footer class="site">
       <div class="wrap">
-        <span>FamilyTree v1.1.2 · 12 de dezembro de 2026</span>
+        <span>FamilyTree v1.2.0 · 13 de dezembro de 2026</span>
         <span>
           <a href="../index.html">Apresentação</a> ·
           <a href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Comentários</a> ·
