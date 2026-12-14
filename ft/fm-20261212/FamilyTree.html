@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Árvore Genealógica</title>
+<style>
+  :root {
+    --fundo: #10141c;
+    --painel: #171d28;
+    --painel2: #1e2634;
+    --borda: #2c3648;
+    --texto: #e8edf5;
+    --suave: #93a1b8;
+    --acento: #ffd166;
+    --acento2: #6ba3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    overflow: hidden;
+  }
+  #chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #chart.a-mover { cursor: grabbing; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- aviso quando nao ha dados ---------- */
+  .aviso { margin: 4rem auto; max-width: 42rem; text-align: center; color: var(--suave); }
+  .aviso code { background: var(--painel2); padding: .1rem .35rem; border-radius: 4px; color: var(--texto); }
+
+  /* ---------- painel de controlos ---------- */
+  #controlos {
+    position: absolute; top: 14px; left: 14px; width: 268px; z-index: 5;
+    background: color-mix(in srgb, var(--painel) 92%, transparent);
+    border: 1px solid var(--borda); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(8px);
+    max-height: calc(100% - 28px); display: flex; flex-direction: column;
+  }
+  #controlos header {
+    display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem;
+    border-bottom: 1px solid var(--borda); flex: none;
+  }
+  #controlos header h1 { font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin: 0; flex: 1; font-weight: 600; }
+  #controlos.fechado #corpoControlos { display: none; }
+  #controlos.fechado header { border-bottom: 0; }
+  #corpoControlos { padding: .35rem .75rem .75rem; overflow-y: auto; }
+  .linha { margin: .55rem 0; }
+  .linha > label { display: flex; justify-content: space-between; align-items: baseline; font-size: .78rem; color: var(--suave); margin-bottom: .2rem; }
+  .linha > label b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--acento2); height: 18px; }
+  select, input[type=text] {
+    width: 100%; background: var(--painel2); color: var(--texto);
+    border: 1px solid var(--borda); border-radius: 7px; padding: .35rem .5rem; font: inherit; font-size: .85rem;
+  }
+  input[type=text]::placeholder { color: #5f6d84; }
+  .checks { display: grid; gap: .3rem; }
+  .checks label { display: flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--texto); cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--acento2); width: 15px; height: 15px; }
+  .botoes { display: flex; gap: .4rem; margin-top: .6rem; }
+  .botoes button, .bt {
+    flex: 1; background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px;
+    padding: .4rem .5rem; font-size: .82rem; cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  .botoes button:hover, .bt:hover { background: #28313f; border-color: #3d4a60; }
+  .bt.principal { background: #2b3d5e; border-color: #3d5c8c; }
+  .bt.principal:hover { background: #34496f; }
+
+  /* ---------- resultados da busca ---------- */
+  #resultados { margin-top: .3rem; display: grid; gap: .15rem; max-height: 190px; overflow-y: auto; }
+  #resultados:empty { display: none; }
+  #resultados button {
+    display: flex; align-items: center; gap: .45rem; text-align: left;
+    background: transparent; border: 1px solid transparent; border-radius: 7px;
+    padding: .28rem .4rem; cursor: pointer; font-size: .84rem;
+  }
+  #resultados button:hover { background: var(--painel2); border-color: var(--borda); }
+  .ponto { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.35) inset; }
+  #resultados small { color: var(--suave); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+  /* ---------- painel lateral ---------- */
+  #painel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 372px; max-width: 92vw; z-index: 6;
+    background: var(--painel); border-left: 1px solid var(--borda);
+    display: flex; flex-direction: column;
+    transform: translateX(102%); transition: transform .22s ease;
+  }
+  #painel.aberto { transform: none; }
+  #painel > header { padding: .9rem 1rem .7rem; border-bottom: 1px solid var(--borda); position: relative; flex: none; }
+  #painel h2 { margin: 0 0 .15rem; font-size: 1.12rem; line-height: 1.25; padding-right: 1.6rem; }
+  #painel .sub { color: var(--suave); font-size: .82rem; }
+  #painel .fechar {
+    position: absolute; top: .6rem; right: .6rem; width: 28px; height: 28px; border-radius: 7px;
+    background: transparent; border: 1px solid transparent; font-size: 1.15rem; line-height: 1; cursor: pointer; color: var(--suave);
+  }
+  #painel .fechar:hover { background: var(--painel2); border-color: var(--borda); color: var(--texto); }
+  #corpoPainel { padding: .2rem 1rem 2.5rem; overflow-y: auto; flex: 1; }
+  .acoes { display: flex; gap: .4rem; margin-top: .6rem; }
+  .sec { margin-top: 1.1rem; }
+  .sec > h3 {
+    font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--suave);
+    margin: 0 0 .4rem; font-weight: 700;
+  }
+  .dados { display: grid; grid-template-columns: 5.6rem 1fr; gap: .22rem .6rem; font-size: .87rem; }
+  .dados dt { color: var(--suave); }
+  .dados dd { margin: 0; }
+  .lista { display: grid; gap: .2rem; }
+  .pessoa {
+    display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left;
+    background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px;
+    padding: .32rem .5rem; cursor: pointer; font-size: .87rem;
+  }
+  .pessoa:hover { border-color: #46577a; background: #232c3c; }
+  .pessoa .papel { color: var(--suave); font-size: .76rem; flex: none; }
+  .pessoa .quem { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pessoa .quando { color: var(--suave); font-size: .76rem; font-variant-numeric: tabular-nums; flex: none; }
+  .pessoa.novo .quem::after { content: " ?"; color: #6f7f99; }
+  .chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--painel2); border: 1px solid var(--borda); border-radius: 999px; padding: .1rem .5rem; font-size: .78rem; margin: 0 .25rem .25rem 0; }
+  .notas { font-size: .87rem; color: #cfd8e6; }
+  .notas p { margin: 0 0 .6rem; }
+  .notas ul { margin: .2rem 0 .6rem; padding-left: 1.15rem; }
+  .notas li { margin: .1rem 0; }
+  .notas a, .notas .wl { color: var(--acento2); cursor: pointer; text-decoration: none; border-bottom: 1px dotted rgba(107,163,255,.5); }
+  .notas .wl.sem { color: var(--suave); border-bottom-color: rgba(147,161,184,.35); }
+  .docs { display: grid; gap: .2rem; }
+  .docs a { color: var(--acento2); text-decoration: none; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .docs a:hover { text-decoration: underline; }
+  .rodape { margin-top: 1.3rem; padding-top: .7rem; border-top: 1px solid var(--borda); color: #6f7f99; font-size: .76rem; line-height: 1.7; }
+  .rodape code { background: var(--painel2); padding: .05rem .3rem; border-radius: 4px; }
+
+  /* ---------- tooltip + hud ---------- */
+  #dica {
+    position: absolute; z-index: 8; pointer-events: none; max-width: 320px;
+    background: rgba(12, 16, 23, .96); border: 1px solid var(--borda); border-radius: 9px;
+    padding: .45rem .6rem; font-size: .82rem; box-shadow: 0 10px 26px rgba(0,0,0,.5); line-height: 1.45;
+  }
+  #dica[hidden] { display: none; }
+  #dica b { display: block; }
+  #dica span { color: var(--suave); }
+  #hud {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 4;
+    color: #64728a; font-size: .74rem; text-align: center; pointer-events: none; white-space: nowrap;
+  }
+  @media (max-width: 820px) {
+    #controlos { width: 232px; }
+    #painel { width: 100%; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="chart"></canvas>
+
+<section id="controlos">
+  <header>
+    <h1>Árvore Genealógica</h1>
+    <button class="bt" id="alternarControlos" title="Mostrar/ocultar controlos" style="flex:none;padding:.15rem .45rem">▾</button>
+  </header>
+  <div id="corpoControlos">
+    <div class="linha">
+      <label for="busca">Pessoa central</label>
+      <input type="text" id="busca" placeholder="procurar pelo nome…" autocomplete="off" spellcheck="false">
+      <div id="resultados"></div>
+    </div>
+    <div class="linha">
+      <label for="geracoes">Gerações <b id="vGeracoes"></b></label>
+      <input type="range" id="geracoes" min="1" max="8" step="1">
+    </div>
+    <div class="linha">
+      <label for="abertura">Abertura do leque <b id="vAbertura"></b></label>
+      <input type="range" id="abertura" min="60" max="360" step="5">
+    </div>
+    <div class="linha">
+      <label for="rotacao">Rotação <b id="vRotacao"></b></label>
+      <input type="range" id="rotacao" min="-180" max="180" step="5">
+    </div>
+    <div class="linha">
+      <label for="espaco">Espaço entre setores <b id="vEspaco"></b></label>
+      <input type="range" id="espaco" min="0" max="10" step="0.5">
+    </div>
+    <div class="linha">
+      <label for="zoom">Zoom <b id="vZoom"></b></label>
+      <input type="range" id="zoom" min="30" max="260" step="5">
+    </div>
+    <div class="linha">
+      <label for="cores">Cor por</label>
+      <select id="cores">
+        <option value="local">Local de nascimento</option>
+        <option value="geracao">Geração</option>
+        <option value="sexo">Sexo</option>
+      </select>
+    </div>
+    <div class="linha checks">
+      <label><input type="checkbox" id="ckDatas"> Mostrar datas</label>
+      <label><input type="checkbox" id="ckLocais"> Mostrar locais</label>
+      <label><input type="checkbox" id="ckVazios"> Marcar lacunas</label>
+      <label><input type="checkbox" id="ckCurtos"> Nomes abreviados</label>
+    </div>
+    <div class="botoes">
+      <button id="btRecentrar">Recentrar</button>
+      <button id="btPng">Guardar PNG</button>
+    </div>
+  </div>
+</section>
+
+<aside id="painel">
+  <header>
+    <h2 id="pNome">—</h2>
+    <div class="sub" id="pSub"></div>
+    <button class="fechar" id="btFechar" title="Fechar">×</button>
+  </header>
+  <div id="corpoPainel"></div>
+</aside>
+
+<div id="dica" hidden></div>
+<div id="hud"></div>
+
+<script>
+(function () {
+"use strict";
+
+const DATA = {"meta":{"gerado":"2026-12-13 21:16","vault":"FamilyTree","pasta":"Pessoas","raiz":"Graça Maria de Figueiredo e Melo","pessoas":61,"comNota":34,"ambito":"ascendentes e irmãos"},"coresApelidos":{"ramos":"#f4a261","silva":"#a8dadc","nunes":"#cdb4db","carmo":"#ffe066","figueiredo":"#90be6d","melo":"#f28482","costa":"#8ecae6","rainho":"#b5e48c","ribeiro":"#ffb4a2","torres":"#d8b4fe","guerreiro":"#f6bd60","almeida":"#b8b8ff","dias":"#ffd6a5","outro":"#d9d9d9"},"pessoas":{"Adelaide Torres":{"id":"Adelaide Torres","nome":"Adelaide Torres","label":"Adelaide Torres","hipocoristico":"","sex":"F","nascimento":{"iso":"1880-12-16","year":1880,"raw":"1880-12-16","uncertain":false,"local":"Santos-o-Velho - Lisboa"},"batismo":{"iso":"1881-01-09","year":1881,"raw":"1881-01-09","uncertain":false,"local":"Santos-o-Velho - Lisboa"},"obito":{"iso":"1948-03-24","year":1948,"raw":"1948-03-24","uncertain":false,"local":"Amoreira - Cascais"},"apelidos":["Torres"],"apelido":"torres","pai":"João António Torres 1846","mae":"Maria Guerreiro","conjuges":[{"id":"António da Costa Figueiredo","data":"","fim":"","local":"Santo Estevão - Lisboa"}],"filhos":["Luciano da Costa Figueiredo"],"irmaos":[],"notas":"Informação retirada do assento de batismo:\n- Morada: Rua de São Francisco de Paula, 70 (agora Rua Presidente Arriaga)\n- Avós Paternos: João António Torres e Maria das Dores\n- Avós Maternos: José Guerreiro e Rosa da Conceição\nInformação retirada do assento de batismo do filho:\n- Natural da freguesia de Santos em Lisboa.\n- Profissão: Doméstica\n- Morada: Rua do Livramento nº 136, 2º andar, São Pedro de Alcântara\n\n\n---\ncreated in: 2022-07-17 12:46\ntags:\nfiles: [[batismo-adelaide-torres-1881.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Adelaide Torres.md","desambiguacao":""},"Ana de Moura Jr":{"id":"Ana de Moura Jr","nome":"Ana de Moura Jr","label":"Ana de Moura Jr","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"António de Almeida","mae":"Ana de Moura","conjuges":[],"filhos":["Maria Rosário de Jesus"],"irmaos":[],"notas":"---\ncreated in: 2026-11-10 01:10\ntags:\nfiles: [[batismo-maria-filha-de-antonio-de-melo-e-ana-de-moura-1828-LMG14-001-0001_m0074.jpg]], [[batismo-joaquina-filha-de-antonio-de-melo-e-ana-de-moura-1831-LMG14-001-0001_m0082.jpg]], [[batismo-ana-filha-de-antonio-de-melo-e-ana-de-moura-1837-LMG14-001-0001_m0095.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Ana de Moura Jr.md","desambiguacao":""},"Ana Emilia de Sousa Lobo":{"id":"Ana Emilia de Sousa Lobo","nome":"Ana Emilia de Sousa Lobo","label":"Ana Emilia de Sousa Lobo","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Sé, Porto"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"1871-10-21","year":1871,"raw":"1871-10-21","uncertain":false,"local":"Porto"},"apelidos":[],"apelido":"outro","pai":"Domingos António de Sousa Lobo","mae":"Rosa Margarida de Meireles","conjuges":[{"id":"Joaquim Afonso Velado","data":"1853-01-09","fim":"","local":"Santo Ildefonso, Porto"}],"filhos":["Maria Virginia de Sousa Velado"],"irmaos":[],"notas":"Neta Paterna de: Rodrigo António de Sousa Lobo e Maria de São José\nNeta Materna de: Antóno de Meireles e Maria José \n\nprocurei assento de batismo na sé, porto entre 1804-12-11 e 1810-04-14 e entre 1810-04-15 e 1815-09-18\n\n---\ncreated in: 2026-10-11 20:49\ntags:\nfiles: [[casamento-joaquim-afonso-vellado-e-anna-emilia-de-sousa-lobo-1853.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Ana Emilia de Sousa Lobo.md","desambiguacao":""},"António da Costa Figueiredo":{"id":"António da Costa Figueiredo","nome":"António da Costa Figueiredo","label":"António da Costa Figueiredo","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Lisboa"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Costa","Figueiredo"],"apelido":"costa","pai":"Manuel da Costa Figueiredo","mae":"Rita Cândida Sacramento","conjuges":[{"id":"Adelaide Torres","data":"","fim":"","local":"Santo Estevão - Lisboa"}],"filhos":["Luciano da Costa Figueiredo"],"irmaos":[],"notas":"Informação retirada do assento de batismo do filho:\n- Natural de lisboa, de freguesia desconhecida\n- Profissão: Sapateiro\n- Morada: Rua do Livramento nº 136, 2º andar, São Pedro de Alcântara\n\n\n\n---\ncreated in: 2022-07-17 12:54\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/António da Costa Figueiredo.md","desambiguacao":""},"António de Melo":{"id":"António de Melo","nome":"António de Melo","label":"António de Melo","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"melo","pai":"Manuel Loureiro","mae":"Joana Lopes","conjuges":[],"filhos":["Maria Rosário de Jesus"],"irmaos":[],"notas":"---\ncreated in: 2026-11-10 00:55\ntags:\nfiles: [[batismo-maria-filha-de-antonio-de-melo-e-ana-de-moura-1828-LMG14-001-0001_m0074.jpg]], [[batismo-joaquina-filha-de-antonio-de-melo-e-ana-de-moura-1831-LMG14-001-0001_m0082.jpg]], [[batismo-ana-filha-de-antonio-de-melo-e-ana-de-moura-1837-LMG14-001-0001_m0095.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/António de Melo.md","desambiguacao":""},"Caetano Afonso Velado":{"id":"Caetano Afonso Velado","nome":"Caetano Afonso Velado","label":"Caetano Afonso Velado","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":1776,"raw":"1776","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"1854-02-27","year":1854,"raw":"1854-02-27","uncertain":false,"local":"Porto"},"apelidos":[],"apelido":"outro","pai":"Manuel Afonso Velado","mae":"Ana Martins","conjuges":[{"id":"Maria Rosa de Jesus","data":"1801-01-11","fim":"","local":"Sé, Porto"}],"filhos":["Joaquim Afonso Velado"],"irmaos":[],"notas":"Quando se casou morava na Viela dos Gatos, hoje Travessa de S. Sebastião na zona da sé.\nOs pais são de Bragança e os avós também\nNeto paterno de: Manuel Afonso Velado e Antónia Teixeira(?)\nNeto materno de: Domingos Afonso e Brazida Martins\n\n---\ncreated in: 2026-10-11 23:04\ntags:\nfiles: [[casamento-caetano-velado-maria-rosa-de-jesus-1801-PPRT14-002-0025_m0595.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Caetano Afonso Velado.md","desambiguacao":""},"Emilia da Conceição Rainho":{"id":"Emilia da Conceição Rainho","nome":"Emilia da Conceição Rainho","label":"Emilia da Conceição Rainho","hipocoristico":"","sex":"F","nascimento":{"iso":"1903-02-26","year":1903,"raw":"1903-02-26","uncertain":false,"local":"Alcântara, Lisboa"},"batismo":{"iso":"1903-03-26","year":1903,"raw":"1903-03-26","uncertain":false,"local":"Alcântara, Lisboa"},"obito":{"iso":"1982-08-24","year":1982,"raw":"1982-08-24","uncertain":false,"local":"Lisboa"},"apelidos":["Rainho"],"apelido":"rainho","pai":"João da Silva Rainho","mae":"Maria Catarina","conjuges":[{"id":"Luciano da Costa Figueiredo","data":"1923-06-01","fim":"1940-09-30","local":""}],"filhos":["Maria Manuela da Conceição Figueiredo"],"irmaos":[],"notas":"Assento de casamento: Registo nº 159, imagens 321-322, Alcântara, 4ª Conservatória.\n\nDe acordo com o assento de casamento, os pais da avó emilia não eram casados. Este facto também é corroborado no assento de nascimento.\nMãe: natural de freguesia de São João da Fresta, Mangualde, Viseu\nPai: Natural de Albergaria-a-velha\n\n---\ncreated in: 2022-07-04 18:47\ntags: #1900s \nfiles: [[casamento_emilia_luciano_1_2.jpg|assento de casamento 1/2]], [[casamento_emilia_luciano_2_2.jpg|assento de casamento 2/2]], [[nascimento_emilia_1903.jpg|assento de nascimento]], [[obito_emilia_1982.jpg|certidão de óbito]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Emilia da Conceição Rainho.md","desambiguacao":""},"Graça Maria de Figueiredo e Melo":{"id":"Graça Maria de Figueiredo e Melo","nome":"Graça Maria de Figueiredo e Melo","label":"Graça Maria de Figueiredo e Melo","hipocoristico":"","sex":"F","nascimento":{"iso":"1950-05-26","year":1950,"raw":"1950-05-26","uncertain":false,"local":"Lisboa"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"2012-03-09","year":2012,"raw":"2012-03-09","uncertain":false,"local":"Lisboa"},"apelidos":["Melo","Figueiredo"],"apelido":"melo","pai":"Joaquim José da Silva Melo","mae":"Maria Manuela da Conceição Figueiredo","conjuges":[],"filhos":[],"irmaos":["~Joaquim Manuel","~José Manuel","~João Manuel","~Maria Alexandra Figueiredo e Melo"],"notas":"","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Graça Maria de Figueiredo e Melo.md","desambiguacao":""},"Inácio José da Cunha":{"id":"Inácio José da Cunha","nome":"Inácio José da Cunha","label":"Inácio José da Cunha","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Rio de Moinhos, Castelo de Paiva"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"José da Cunha","mae":"Isabel da Rocha","conjuges":[],"filhos":["Maria Rosa de Jesus"],"irmaos":[],"notas":"---\ncreated in: 2026-11-30 21:08\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Inácio José da Cunha.md","desambiguacao":""},"Isabel da Rocha":{"id":"Isabel da Rocha","nome":"Isabel da Rocha","label":"Isabel da Rocha","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Rio de Moinhos, Castelo de Paiva"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":["Inácio José da Cunha"],"irmaos":[],"notas":"---\ncreated in: 2026-11-30 21:16\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Isabel da Rocha.md","desambiguacao":""},"Joana Maria de Jesus":{"id":"Joana Maria de Jesus","nome":"Joana Maria de Jesus","label":"Joana Maria de Jesus","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Braga"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":["Maria Rosa de Jesus"],"irmaos":[],"notas":"---\ncreated in: 2026-11-30 21:09\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Joana Maria de Jesus.md","desambiguacao":""},"Joaquim Afonso Velado":{"id":"Joaquim Afonso Velado","nome":"Joaquim Afonso Velado","label":"Joaquim Afonso Velado","hipocoristico":"","sex":"M","nascimento":{"iso":"1811-03-23","year":1811,"raw":"1811-03-23","uncertain":false,"local":"Santo Ildefonso, Porto"},"batismo":{"iso":"1811-04-12","year":1811,"raw":"1811-04-12","uncertain":false,"local":"Santo Ildefonso, Porto"},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Velado"],"apelido":"outro","pai":"Caetano Afonso Velado","mae":"Maria Rosa de Jesus","conjuges":[{"id":"Ana Emilia de Sousa Lobo","data":"1853-01-09","fim":"","local":"Santo Ildefonso, Porto"}],"filhos":["Maria Virginia de Sousa Velado"],"irmaos":[],"notas":"Os pais eram naturais de Santo Ildefonso.\nNeto paterno de: Manuel Afonso Velado (natural de Vilar Seco, Vimioso) e Ana Martins\nNeto Materno de: \n- Inácio José da Cunha (Natural de Rio de Moinhos, Castelo de Paiva, Penafiel)\n- Joana Maria de Jesus (natural da freguesia de nossa senhora de ..., Braga)\n\n---\ncreated in: 2026-10-11 21:22\ntags:\nfiles: [[casamento-joaquim-afonso-vellado-e-anna-emilia-de-sousa-lobo-1853.jpg]], [[batismo-joaquim-afonso-velado-1811-PPRT12-001-0033_m0164.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Joaquim Afonso Velado.md","desambiguacao":""},"Joaquim da Silva Melo":{"id":"Joaquim da Silva Melo","nome":"Joaquim da Silva Melo","label":"Joaquim da Silva Melo","hipocoristico":"","sex":"M","nascimento":{"iso":"1860-11-18","year":1860,"raw":"1860-11-18","uncertain":false,"local":"Melcões"},"batismo":{"iso":"1860-12-02","year":1860,"raw":"1860-12-02","uncertain":false,"local":"Melcões"},"obito":{"iso":"1941-10-21","year":1941,"raw":"1941-10-21","uncertain":false,"local":"Porto"},"apelidos":["Silva"],"apelido":"silva","pai":"João da Silva","mae":"Maria Rosário de Jesus","conjuges":[{"id":"Maria Virginia de Sousa Velado","data":"1894-09-05","fim":"","local":"Sé, Porto"}],"filhos":["Maria do Céu Afonso Velado"],"irmaos":["José da Silva"],"notas":"Profissão: Paramenteiro\nA primeira mulher, Maria Margarida, faleceu em 1893-07-04\nTeve uma filha do primeiro casamento: Maria (?) que nasceu no dia 1892-03-08, foi batizada no dia 1892-03-12 e faleceu em 1893-08-14\nNeto paterno de: António da Silva e Maria de Almeida (ambos de Melcões)\nNeto materno de: António de Mello e Anna de Moura (ambos de Melcões)\n\n---\ncreated in: 2026-10-11 19:28\ntags:\nfiles: [[casamento-joaquim-silva-melo-maria-virginia-sousa-vellado-1894_1_2.jpg]], [[casamento-joaquim-silva-melo-maria-virginia-sousa-vellado-1894_2_2.jpg]], [[batismo-maria-filha-de-joaquim-e-maria-margarida-1892.jpg]], [[batismo-joaquim-da-silva-mello-1860-1-2.jpg]], [[batismo-joaquim-da-silva-mello-1860-2-2.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Joaquim da Silva Melo.md","desambiguacao":""},"Joaquim de Almeida - Meijinhos":{"id":"Joaquim de Almeida - Meijinhos","nome":"Joaquim de Almeida","label":"Joaquim de Almeida","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"almeida","pai":"~Incógnito","mae":"Rosa de Almeida","conjuges":[{"id":"Maria da Piedade","data":"","fim":"","local":""}],"filhos":["Maria Julia de Almeida"],"irmaos":["Maria Catarina","Maria da Piedade"],"notas":"---\ncreated in: 2026-11-10 00:38\ntags:\nfiles: [[casamento-segundo-de-joaquim-de-almeida-1872.jpg]] [[casamento-jose-da-silva-e-maria-julia-1889.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Joaquim de Almeida - Meijinhos.md","desambiguacao":"- Meijinhos"},"Joaquim José da Silva Melo":{"id":"Joaquim José da Silva Melo","nome":"Joaquim José da Silva Melo","label":"Joaquim José da Silva Melo","hipocoristico":"Quim","sex":"M","nascimento":{"iso":"1917-11-22","year":1917,"raw":"1917-11-22","uncertain":false,"local":""},"batismo":{"iso":"1917-12-16","year":1917,"raw":"1917-12-16","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Silva","Melo"],"apelido":"silva","pai":"Manuel da Silva Melo","mae":"Maria do Céu Afonso Velado","conjuges":[{"id":"Maria Manuela da Conceição Figueiredo","data":"1944-10-14","fim":"","local":""}],"filhos":["~Joaquim Manuel","~José Manuel","Graça Maria de Figueiredo e Melo","~João Manuel","~Maria Alexandra Figueiredo e Melo"],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Joaquim José da Silva Melo.md","desambiguacao":""},"José da Cunha":{"id":"José da Cunha","nome":"José da Cunha","label":"José da Cunha","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Rio de Moinhos, Castelo de Paiva"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":["Inácio José da Cunha"],"irmaos":[],"notas":"---\ncreated in: 2026-11-30 21:15\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/José da Cunha.md","desambiguacao":""},"José da Silva":{"id":"José da Silva","nome":"José da Silva","label":"José da Silva","hipocoristico":"","sex":"M","nascimento":{"iso":"1865-08-17","year":1865,"raw":"1865-08-17","uncertain":false,"local":"Melcões"},"batismo":{"iso":"1865-09-10","year":1865,"raw":"1865-09-10","uncertain":false,"local":"Melcões"},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"silva","pai":"João da Silva","mae":"Maria Rosário de Jesus","conjuges":[{"id":"Maria Julia de Almeida","data":"1889-01-31","fim":"","local":"Melcões"}],"filhos":["Manuel da Silva Melo"],"irmaos":["Joaquim da Silva Melo"],"notas":"---\ncreated in: 2026-10-12 00:36\ntags:\nfiles: [[casamento-jose-da-silva-e-maria-julia-1889.jpg]], [[batismo-jose-da-silva-1865.jpg]], [[obito-olinda-irma-manuel-silva-melo-1898.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/José da Silva.md","desambiguacao":""},"João António Torres 1825":{"id":"João António Torres 1825","nome":"João António Torres","label":"João António Torres","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":1825,"raw":"1825","uncertain":false,"local":"Lagoa"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Lagoa"},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"torres","pai":"José de Siqueira","mae":"Maria José Torres","conjuges":[{"id":"Maria das Dores","data":"1844-11-27","fim":"","local":"Lagoa"}],"filhos":["João António Torres 1846"],"irmaos":[],"notas":"Neto paterno de: Manuel de Siqueira (n. 1755) e Maria da Conceição (n. 1770-09-13) \\*\nNeto materno de: Joaquim José Torres (n. 1765) e Maria da Encarnação (n. 1765) \\*\n\\*Fonte: https://www.genealogiadoalgarve.com/ficha.php?id=197925\n\n---\ncreated in: 2026-11-05 22:39\ntags: #1820s\nfiles: [[casamento-joao-antonio-torres-maria-das-dores-1844.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/João António Torres 1825.md","desambiguacao":"1825"},"João António Torres 1846":{"id":"João António Torres 1846","nome":"João António Torres","label":"João António Torres","hipocoristico":"","sex":"M","nascimento":{"iso":"1846-12-16","year":1846,"raw":"1846-12-16","uncertain":false,"local":"Lagoa"},"batismo":{"iso":"1847-01-03","year":1847,"raw":"1847-01-03","uncertain":false,"local":"Lagoa"},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Torres"],"apelido":"torres","pai":"João António Torres 1825","mae":"Maria das Dores","conjuges":[{"id":"Maria Guerreiro","data":"1876-06-24","fim":"","local":""}],"filhos":["Adelaide Torres"],"irmaos":[],"notas":"Do assento de casamento:\n- Ambos os pais são de Lagoa, casados em 1844/11/27\n- Morador na Travessa dos Brunos, nº 27, Santos, Lisboa.\nDo assento de batismo:\n- Neto Paterno de José de Siqueira e Maria José\n- Neto Materno de José Rocha e Maria Teresa\n\nDiscrepância relativamente ao nome do pai:\nNo assento de casamento vem como João Siqueira Torres, no de batismo João de Siqueira e no assento de batismo da filha vem como João António Torres.\n\nreferencia a pai(com nome diferente) ou então tio noutro sítio https://www.genealogiadoalgarve.com/ficha.php?id=197925\n\n---\ncreated in: 2022-07-17 19:25\ntags: #1840s \nfiles: [[casamento_JATorres_MGuerreiro_1876_1_2.jpg|assento casamento 1/2]], [[casamento_JATorres_MGuerreiro_1876_2_2.jpg|assento casamento 2/2]], [[batismo-joao-antonio-torres-1847.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/João António Torres 1846.md","desambiguacao":"1846"},"João da Silva Rainho":{"id":"João da Silva Rainho","nome":"João da Silva Rainho","label":"João da Silva Rainho","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":1870,"raw":"1870","uncertain":false,"local":"Albergaria-a-Velha"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"rainho","pai":"Jeronimo da Silva Rainho","mae":"Maria de Figueiredo e Silva","conjuges":[],"filhos":["Emilia da Conceição Rainho"],"irmaos":[],"notas":"Terá nascido em Albergaria-a-Velha, já pesquisei os anos 1869-1872 e não encontrei nada\n\n\n---\ncreated in: 2026-11-05 23:53\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/João da Silva Rainho.md","desambiguacao":""},"João da Silva":{"id":"João da Silva","nome":"João da Silva","label":"João da Silva","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Melcões"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"1898-09-10","year":1898,"raw":"1898-09-10","uncertain":false,"local":"Melcões"},"apelidos":[],"apelido":"silva","pai":"António da Silva","mae":"Maria de Almeida - Lamego","conjuges":[],"filhos":["Joaquim da Silva Melo","José da Silva"],"irmaos":[],"notas":"óbito aos 79 anos, terá nascido entre 1818 e 1820\n\n---\ncreated in: 2026-10-11 20:06\ntags:\nfiles: [[obito-joao-da-silva-1898.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/João da Silva.md","desambiguacao":""},"Luciano da Costa Figueiredo":{"id":"Luciano da Costa Figueiredo","nome":"Luciano da Costa Figueiredo","label":"Luciano da Costa Figueiredo","hipocoristico":"","sex":"M","nascimento":{"iso":"1903-02-12","year":1903,"raw":"1903-02-12","uncertain":false,"local":"Lisboa"},"batismo":{"iso":"1903-02-25","year":1903,"raw":"1903-02-25","uncertain":false,"local":"Lisboa"},"obito":{"iso":"1940-09-30","year":1940,"raw":"1940-09-30","uncertain":false,"local":"Lisboa"},"apelidos":["Costa","Figueiredo"],"apelido":"costa","pai":"António da Costa Figueiredo","mae":"Adelaide Torres","conjuges":[{"id":"Emilia da Conceição Rainho","data":"1923-06-01","fim":"1940-09-30","local":""}],"filhos":["Maria Manuela da Conceição Figueiredo"],"irmaos":[],"notas":"Segundo registo oral de [[Maria Virginia da Conceição Figueiredo]]:\n- Não se lembra de os avós paternos viverem juntos.\n- O pai do Luciano tinha uma outra familia.\n- O Luciano tinha uma irmã, Lucilia, que era enfermeira.\n- A Adelaide trabalhava no hospital de São José.\n- A avó Adelaide só ligava à neta com o mesmo nome, Maria Adelaide. Não ligava às noutras duas, Maria Manuela e Maria Virginia.\n\n\n---\ncreated in: 2022-07-04 18:59\ntags: #1900s\nfiles: [[casamento_emilia_luciano_1_2.jpg|assento de casamento 1/2]], [[casamento_emilia_luciano_2_2.jpg|assento de casamento 2/2]], [[batismo_luciano_1903.jpg|assento batismo]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Luciano da Costa Figueiredo.md","desambiguacao":""},"Manuel Afonso Velado":{"id":"Manuel Afonso Velado","nome":"Manuel Afonso Velado","label":"Manuel Afonso Velado","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Vilar Seco, Vimioso"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Velado"],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":["Caetano Afonso Velado"],"irmaos":[],"notas":"---\ncreated in: 2026-11-30 21:06\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Manuel Afonso Velado.md","desambiguacao":""},"Manuel da Silva Melo":{"id":"Manuel da Silva Melo","nome":"Manuel da Silva Melo","label":"Manuel da Silva Melo","hipocoristico":"","sex":"M","nascimento":{"iso":"1890-02-04","year":1890,"raw":"1890-02-04","uncertain":false,"local":"Melcões"},"batismo":{"iso":"1890-02-12","year":1890,"raw":"1890-02-12","uncertain":false,"local":"Melcões"},"obito":{"iso":"1976-05-07","year":1976,"raw":"1976-05-07","uncertain":false,"local":"Porto"},"apelidos":["Silva","Melo"],"apelido":"silva","pai":"José da Silva","mae":"Maria Julia de Almeida","conjuges":[{"id":"Maria do Céu Afonso Velado","data":"1916-01-14","fim":"","local":""}],"filhos":["Joaquim José da Silva Melo"],"irmaos":[],"notas":"Neto paterno de João da Silva e Maria do Rosário\nNeto materno de Joaquim de Almeida e Maria da ???\n\n---\ncreated in: 2026-10-11 18:33\ntags:\nfiles: [[batismo-de-manuel-da-silva-mello-1890.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Manuel da Silva Melo.md","desambiguacao":""},"Maria Catarina":{"id":"Maria Catarina","nome":"Maria Catarina","label":"Maria Catarina","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"São João da Fresta, Mangualde"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"~Incógnito","mae":"Maria Máxima","conjuges":[],"filhos":["Emilia da Conceição Rainho"],"irmaos":["Joaquim de Almeida - Meijinhos","Maria da Piedade"],"notas":"Procurei assento de nascimento em s. João da fresta entre 1867 e 1883, sem sucesso.\n\n---\ncreated in: 2026-11-05 23:56\ntags:\nfiles:","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Catarina.md","desambiguacao":""},"Maria da Piedade":{"id":"Maria da Piedade","nome":"Maria da Piedade","label":"Maria da Piedade","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":true,"local":"Ferreirim"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":1868,"raw":"1868","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"~Incógnito","mae":"Leonarda dos Santos","conjuges":[],"filhos":["Maria Julia de Almeida"],"irmaos":["Joaquim de Almeida - Meijinhos","Maria Catarina"],"notas":"A mãe era Solteira, Jornaleira de Ferreirim\n\n---\ncreated in: 2026-11-10 00:35\ntags: \nfiles: [[casamento-jose-da-silva-e-maria-julia-1889.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria da Piedade.md","desambiguacao":""},"Maria das Dores":{"id":"Maria das Dores","nome":"Maria das Dores","label":"Maria das Dores","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":1825,"raw":"1825","uncertain":false,"local":"Lagoa"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"José Gonçalves da Rocha","mae":"Maria Teresa","conjuges":[{"id":"João António Torres 1825","data":"1844-11-27","fim":"","local":"Lagoa"}],"filhos":["João António Torres 1846"],"irmaos":[],"notas":"Neta paterna de: João da Rocha (n. 1745-12-27) e Maria Teresa (n. 1765) \\*\nNeta materna de: Manuel Gonçalves Rocha (n. 1765) e Concórdia Teresa (n. 1765) \\*\n\\* Fonte: https://www.genealogiadoalgarve.com/ficha.php?id=197924\n\n---\ncreated in: 2026-11-05 22:43\ntags:\nfiles: [[casamento-joao-antonio-torres-maria-das-dores-1844.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria das Dores.md","desambiguacao":""},"Maria do Céu Afonso Velado":{"id":"Maria do Céu Afonso Velado","nome":"Maria do Céu Afonso Velado","label":"Maria do Céu Afonso Velado","hipocoristico":"","sex":"F","nascimento":{"iso":"1895-10-20","year":1895,"raw":"1895-10-20","uncertain":false,"local":"Sé, Porto"},"batismo":{"iso":"1895-10-23","year":1895,"raw":"1895-10-23","uncertain":false,"local":"Sé, Porto"},"obito":{"iso":"1920-03-23","year":1920,"raw":"1920-03-23","uncertain":false,"local":"Sé, Porto"},"apelidos":["Velado","Melo"],"apelido":"melo","pai":"Joaquim da Silva Melo","mae":"Maria Virginia de Sousa Velado","conjuges":[{"id":"Manuel da Silva Melo","data":"1916-01-14","fim":"","local":""}],"filhos":["Joaquim José da Silva Melo"],"irmaos":[],"notas":"Neta paterna de João da Silva e de Maria Rosária de Jesus, ambos de Melcões\nNeta Materna de Joaquim Afonso Vellado e de Ana Emilia de Souza Vellado\n\n---\ncreated in: 2026-10-11 18:28\ntags:\nfiles: [[batismo-maria-do-ceu-afonso-vellado-1895.jpg]], [[batismo-maria-da-gloria-irma-de-maria-do-ceu-1900.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria do Céu Afonso Velado.md","desambiguacao":""},"Maria Guerreiro":{"id":"Maria Guerreiro","nome":"Maria Guerreiro","label":"Maria Guerreiro","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":1847,"raw":"1847","uncertain":false,"local":"Monchique"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Guerreiro"],"apelido":"guerreiro","pai":"José Guerreiro","mae":"Rosa da Conceição","conjuges":[{"id":"João António Torres 1846","data":"1876-06-24","fim":"","local":""}],"filhos":["Adelaide Torres"],"irmaos":[],"notas":"Do assento de casamento:\n- Ambos os pais são de Monchique\n- Moradora na Travessa dos Brunos, nº 27, Santos, Lisboa.\n\n---\ncreated in: 2022-07-17 19:20\ntags: #1840s\nfiles: [[casamento_JATorres_MGuerreiro_1876_1_2.jpg|assento casamento 1/2]], [[casamento_JATorres_MGuerreiro_1876_2_2.jpg|assento casamento 2/2]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Guerreiro.md","desambiguacao":""},"Maria Julia de Almeida":{"id":"Maria Julia de Almeida","nome":"Maria Julia de Almeida","label":"Maria Julia de Almeida","hipocoristico":"","sex":"F","nascimento":{"iso":"1868-02-27","year":1868,"raw":"1868-02-27","uncertain":false,"local":"Castro Daire"},"batismo":{"iso":"1868-03-08","year":1868,"raw":"1868-03-08","uncertain":false,"local":"Castro Daire"},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"almeida","pai":"Joaquim de Almeida - Meijinhos","mae":"Maria da Piedade","conjuges":[{"id":"José da Silva","data":"1889-01-31","fim":"","local":"Melcões"}],"filhos":["Manuel da Silva Melo"],"irmaos":[],"notas":"O pai era mestre serralheiro\nA mãe, Maria da Piedade (de Ferreirim), faleceu entre 1868 e 1872. O pai, Joaquim de Almeida (de meijinhos), casou de segundas núpcias (1872).\nTerá tido uma filha, Olinda que faleceu com 12 anos.\nNeta Paterna de: Rosa de Almeida, Solteira, Lazarim\nNeta Materna de: Leonarda dos Santos, Solteira, Jornaleira, Ferreirim\nFilhos: Manuel, Olinda, Joana, Virginia, Glória, João, Chico, Alfredo, +1 que foi para o Brasil\n\n---\ncreated in: 2026-11-06 01:08\ntags:\nfiles: [[casamento-jose-da-silva-e-maria-julia-1889.jpg]], [[casamento-segundo-de-joaquim-de-almeida-1872.jpg]], [[obito-olinda-irma-manuel-silva-melo-1898.jpg]], [[batismo-maria-julia-de-almeida-1-2-1868.jpg]], [[batismo-maria-julia-de-almeida-2-2-1868.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Julia de Almeida.md","desambiguacao":""},"Maria Manuela da Conceição Figueiredo":{"id":"Maria Manuela da Conceição Figueiredo","nome":"Maria Manuela da Conceição Figueiredo","label":"Maria Manuela da Conceição Figueiredo","hipocoristico":"Manela","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Alcântara, Lisboa"},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":["Figueiredo","Melo"],"apelido":"figueiredo","pai":"Luciano da Costa Figueiredo","mae":"Emilia da Conceição Rainho","conjuges":[{"id":"Joaquim José da Silva Melo","data":"1944-10-14","fim":"","local":""}],"filhos":["~Joaquim Manuel","~José Manuel","Graça Maria de Figueiredo e Melo","~João Manuel","~Maria Alexandra Figueiredo e Melo"],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Manuela da Conceição Figueiredo.md","desambiguacao":""},"Maria Rosa de Jesus":{"id":"Maria Rosa de Jesus","nome":"Maria Rosa de Jesus","label":"Maria Rosa de Jesus","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"1849-09-17","year":1849,"raw":"1849-09-17","uncertain":false,"local":""},"apelidos":["Jesus"],"apelido":"outro","pai":"Inácio José da Cunha","mae":"Joana Maria de Jesus","conjuges":[{"id":"Caetano Afonso Velado","data":"1801-01-11","fim":"","local":"Sé, Porto"}],"filhos":["Joaquim Afonso Velado"],"irmaos":[],"notas":"Morava na Calçada do corpo da guarda quando se casou.\nNeta paterna de: José da Cunha e Isabel da Rocha de Rio de moinhos, Penafiel\nNeta Materna de: Francisco ... e Luisa Martins, nossa senhora da assunção(?), Vila Real\n\n---\ncreated in: 2026-10-11 22:15\ntags:\nfiles: [[casamento-caetano-velado-maria-rosa-de-jesus-1801-PPRT14-002-0025_m0595.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Rosa de Jesus.md","desambiguacao":""},"Maria Rosário de Jesus":{"id":"Maria Rosário de Jesus","nome":"Maria Rosário de Jesus","label":"Maria Rosário de Jesus","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":"Melcões"},"batismo":{"iso":"1828-08-02","year":1828,"raw":"1828-08-02","uncertain":false,"local":"Melcões"},"obito":{"iso":"1916-06-06","year":1916,"raw":"1916-06-06","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"António de Melo","mae":"Ana de Moura Jr","conjuges":[],"filhos":["Joaquim da Silva Melo","José da Silva"],"irmaos":[],"notas":"---\ncreated in: 2026-10-11 20:04\ntags:\nfiles: [[batismo-maria-filha-de-antonio-de-melo-e-ana-de-moura-1828-LMG14-001-0001_m0074.jpg]], [[batismo-adelaide-filha-de-joao-da-silva-e-maria-rosario-1853-LMG14-001-0001_m0133.jpg]], [[batismo-mariza-filha-de-joao-da-silva-maria-rosario-1855-LMG14-001-0001_m0142.jpg]], [[batismo-maria-filha-de-joao-da-silva-maria-rosario-1857-LMG14-001-0001_m0149.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Rosário de Jesus.md","desambiguacao":""},"Maria Virginia de Sousa Velado":{"id":"Maria Virginia de Sousa Velado","nome":"Maria Virginia de Sousa Velado","label":"Maria Virginia de Sousa Velado","hipocoristico":"","sex":"F","nascimento":{"iso":"1857-08-13","year":1857,"raw":"1857-08-13","uncertain":false,"local":"Santo Ildefonso, Porto"},"batismo":{"iso":"1857-08-31","year":1857,"raw":"1857-08-31","uncertain":false,"local":"Santo Ildefonso, Porto"},"obito":{"iso":"1941-11-19","year":1941,"raw":"1941-11-19","uncertain":true,"local":"Sé, Porto"},"apelidos":["Sousa","Velado"],"apelido":"outro","pai":"Joaquim Afonso Velado","mae":"Ana Emilia de Sousa Lobo","conjuges":[{"id":"Joaquim da Silva Melo","data":"1894-09-05","fim":"","local":"Sé, Porto"}],"filhos":["Maria do Céu Afonso Velado"],"irmaos":[],"notas":"Os pais são naturais do Porto, talvez de santo Ildefonso\n\n---\ncreated in: 2026-10-11 19:45\ntags:\nfiles: [[casamento-joaquim-silva-melo-maria-virginia-sousa-vellado-1894_1_2.jpg]], [[casamento-joaquim-silva-melo-maria-virginia-sousa-vellado-1894_2_2.jpg]], [[batismo-maria-virginia-velado-1857-PPRT12-001-0044_m0019.jpg]]","documentos":[],"tags":[],"criado":"","stub":false,"nota":"Pessoas/Maria Virginia de Sousa Velado.md","desambiguacao":""},"Ana de Moura":{"id":"Ana de Moura","nome":"Ana de Moura","label":"Ana de Moura","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"António de Almeida":{"id":"António de Almeida","nome":"António de Almeida","label":"António de Almeida","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"almeida","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Rosa Margarida de Meireles":{"id":"Rosa Margarida de Meireles","nome":"Rosa Margarida de Meireles","label":"Rosa Margarida de Meireles","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Domingos António de Sousa Lobo":{"id":"Domingos António de Sousa Lobo","nome":"Domingos António de Sousa Lobo","label":"Domingos António de Sousa Lobo","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Rita Cândida Sacramento":{"id":"Rita Cândida Sacramento","nome":"Rita Cândida Sacramento","label":"Rita Cândida Sacramento","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Manuel da Costa Figueiredo":{"id":"Manuel da Costa Figueiredo","nome":"Manuel da Costa Figueiredo","label":"Manuel da Costa Figueiredo","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"figueiredo","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Joana Lopes":{"id":"Joana Lopes","nome":"Joana Lopes","label":"Joana Lopes","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Manuel Loureiro":{"id":"Manuel Loureiro","nome":"Manuel Loureiro","label":"Manuel Loureiro","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"~Incógnito":{"id":"~Incógnito","nome":"Incógnito","label":"Incógnito","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":"~Incógnito"},"Ana Martins":{"id":"Ana Martins","nome":"Ana Martins","label":"Ana Martins","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Rosa de Almeida":{"id":"Rosa de Almeida","nome":"Rosa de Almeida","label":"Rosa de Almeida","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"almeida","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Maria José Torres":{"id":"Maria José Torres","nome":"Maria José Torres","label":"Maria José Torres","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"torres","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"José de Siqueira":{"id":"José de Siqueira","nome":"José de Siqueira","label":"José de Siqueira","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Maria de Figueiredo e Silva":{"id":"Maria de Figueiredo e Silva","nome":"Maria de Figueiredo e Silva","label":"Maria de Figueiredo e Silva","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"silva","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Jeronimo da Silva Rainho":{"id":"Jeronimo da Silva Rainho","nome":"Jeronimo da Silva Rainho","label":"Jeronimo da Silva Rainho","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"rainho","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Maria de Almeida - Lamego":{"id":"Maria de Almeida - Lamego","nome":"Maria de Almeida - Lamego","label":"Maria de Almeida - Lamego","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"almeida","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"António da Silva":{"id":"António da Silva","nome":"António da Silva","label":"António da Silva","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"silva","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Maria Máxima":{"id":"Maria Máxima","nome":"Maria Máxima","label":"Maria Máxima","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Leonarda dos Santos":{"id":"Leonarda dos Santos","nome":"Leonarda dos Santos","label":"Leonarda dos Santos","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Maria Teresa":{"id":"Maria Teresa","nome":"Maria Teresa","label":"Maria Teresa","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"José Gonçalves da Rocha":{"id":"José Gonçalves da Rocha","nome":"José Gonçalves da Rocha","label":"José Gonçalves da Rocha","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"Rosa da Conceição":{"id":"Rosa da Conceição","nome":"Rosa da Conceição","label":"Rosa da Conceição","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"José Guerreiro":{"id":"José Guerreiro","nome":"José Guerreiro","label":"José Guerreiro","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"guerreiro","pai":null,"mae":null,"conjuges":[],"filhos":[],"irmaos":[],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":""},"~Joaquim Manuel":{"id":"~Joaquim Manuel","nome":"Joaquim Manuel","label":"Joaquim Manuel","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"Joaquim José da Silva Melo","mae":"Maria Manuela da Conceição Figueiredo","conjuges":[],"filhos":[],"irmaos":["Graça Maria de Figueiredo e Melo","~José Manuel","~João Manuel","~Maria Alexandra Figueiredo e Melo"],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":"~Joaquim"},"~José Manuel":{"id":"~José Manuel","nome":"José Manuel","label":"José Manuel","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"Joaquim José da Silva Melo","mae":"Maria Manuela da Conceição Figueiredo","conjuges":[],"filhos":[],"irmaos":["Graça Maria de Figueiredo e Melo","~Joaquim Manuel","~João Manuel","~Maria Alexandra Figueiredo e Melo"],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":"~José"},"~João Manuel":{"id":"~João Manuel","nome":"João Manuel","label":"João Manuel","hipocoristico":"","sex":"M","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"outro","pai":"Joaquim José da Silva Melo","mae":"Maria Manuela da Conceição Figueiredo","conjuges":[],"filhos":[],"irmaos":["Graça Maria de Figueiredo e Melo","~Joaquim Manuel","~José Manuel","~Maria Alexandra Figueiredo e Melo"],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":"~João"},"~Maria Alexandra Figueiredo e Melo":{"id":"~Maria Alexandra Figueiredo e Melo","nome":"Maria Alexandra Figueiredo e Melo","label":"Maria Alexandra Figueiredo e Melo","hipocoristico":"","sex":"F","nascimento":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"batismo":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"obito":{"iso":"","year":null,"raw":"","uncertain":false,"local":""},"apelidos":[],"apelido":"melo","pai":"Joaquim José da Silva Melo","mae":"Maria Manuela da Conceição Figueiredo","conjuges":[],"filhos":[],"irmaos":["Graça Maria de Figueiredo e Melo","~Joaquim Manuel","~José Manuel","~João Manuel"],"notas":"","documentos":[],"tags":[],"criado":"","stub":true,"desambiguacao":"~Maria"}}};
+
+if (!DATA || !DATA.pessoas) {
+  document.body.innerHTML =
+    '<p class="aviso">Este ficheiro ainda não contém dados.<br>Execute <code>python _Scripts/export_tree.py</code> para o gerar a partir das notas de <code>Pessoas/</code>.</p>';
+  return;
+}
+
+const P = DATA.pessoas;
+const PALETA = DATA.coresApelidos;
+const VAULT = DATA.meta.vault;
+const RAD = Math.PI / 180;
+const HOLE = 0.11;                       // raio do centro (fração do raio total)
+const CORES_GERACAO = ["#ffd166", "#8ecae6", "#90be6d", "#f28482", "#cdb4db",
+                       "#f4a261", "#b5e48c", "#9bb1ff", "#e0aaff"];
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+const dica = document.getElementById("dica");
+const painel = document.getElementById("painel");
+const hud = document.getElementById("hud");
+
+const state = {
+  raiz: DATA.meta.raiz,
+  geracoes: 4,
+  abertura: 180,
+  rotacao: 0,
+  espaco: 3,
+  zoom: 100,
+  panX: 0,
+  panY: 0,
+  datas: true,
+  locais: true,
+  vazios: true,
+  curtos: false,
+  cores: "local",
+  selecionado: null,
+  sobre: null,
+};
+
+let slots = [];      // setores calculados no último desenho
+let vista = null;    // { escala, cx, cy }
+let dpr = 1;
+
+/* ---------------------------------------------------------------- helpers */
+const el = (tag, cls, txt) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (txt != null) n.textContent = txt;
+  return n;
+};
+const semAcentos = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const norm = (s) => semAcentos(s).toLowerCase().trim();
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* Cores por local de nascimento. As cores são geradas (ângulo de ouro no
+   matiz), o que dá um tom distinto para cada local por muitos locais que
+   existam. A ordem é por frequência: os locais mais comuns ficam com as
+   primeiras cores, que são as mais visíveis. */
+const COR_SEM_LOCAL = "#c2cbd8";
+function hslHex(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const hx = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+  return "#" + hx(r) + hx(g) + hx(b);
+}
+const PALETA_LOCAL = (() => {
+  const contagem = new Map();
+  for (const p of Object.values(P)) {
+    const l = localDe(p.nascimento);
+    if (l) contagem.set(l, (contagem.get(l) || 0) + 1);
+  }
+  const locais = [...contagem.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt"));
+  const paleta = {};
+  locais.forEach(([nome], i) => { paleta[norm(nome)] = hslHex((i * 137.508) % 360, 0.55, 0.68); });
+  return paleta;
+})();
+
+function corLocal(p) {
+  const l = localDe(p && p.nascimento);
+  return (l && PALETA_LOCAL[norm(l)]) || COR_SEM_LOCAL;
+}
+
+function nomeDe(p) {
+  //return p ? p.nome + (p.desambiguacao ? " " + p.desambiguacao : "") : "?";
+  return p ? p.nome : "?";
+}
+function nomeCurto(p) {
+  const partes = nomeDe(p).split(/\s+/);
+  if (partes.length <= 2) return nomeDe(p);
+  return partes[0] + " " + partes[partes.length - 1];
+}
+function anosDe(p) {
+  const n = p.nascimento && p.nascimento.year;
+  const m = p.obito && p.obito.year;
+  if (!n && !m) return "";
+  if (n && m) return n + "–" + m;
+  if (n) return n + "–";
+  return "†" + m;
+}
+function dataPt(o) {
+  if (!o) return "";
+  if (o.iso) {
+    const [a, m, d] = o.iso.split("-");
+    return d + "/" + m + "/" + a;
+  }
+  if (o.year) return (o.uncertain ? "c. " : "") + o.year;
+  return "";
+}
+function localDe(o) { return (o && o.local) || ""; }
+function conj(o) {
+  const partes = [dataPt(o), localDe(o)].filter(Boolean);
+  return partes.join(", ");
+}
+function hexParaRgb(hex) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function escurecer(hex, f) {
+  const [r, g, b] = hexParaRgb(hex);
+  const m = (v) => Math.round(v * f);
+  return "rgb(" + m(r) + "," + m(g) + "," + m(b) + ")";
+}
+function rgba(hex, a) {
+  const [r, g, b] = hexParaRgb(hex);
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+const pol = (bearing, r) => [r * Math.sin(bearing * RAD), -r * Math.cos(bearing * RAD)];
+const ang = (bearing) => (bearing - 90) * RAD;
+
+/* -------------------------------------------------------------- geometria */
+function setorAbertura(s) {
+  const w = s.b1 - s.b0;
+  const g = Math.min(state.espaco, w * 0.6) / 2;
+  return [s.b0 + g, s.b1 - g];
+}
+
+function dentro(b, b0, b1) {
+  const d = (((b - b0) % 360) + 360) % 360;
+  return d <= b1 - b0;
+}
+
+function construirSlots() {
+  const g = state.geracoes;
+  const grelha = [[state.raiz]];
+  for (let n = 1; n <= g; n++) {
+    const largura = 1 << n;
+    const linha = new Array(largura).fill(null);
+    for (let j = 0; j < largura; j++) {
+      const paiDoSlot = grelha[n - 1][j >> 1];
+      if (!paiDoSlot) continue;
+      const p = P[paiDoSlot];
+      if (!p) continue;
+      linha[j] = j % 2 === 0 ? p.pai : p.mae;
+    }
+    grelha.push(linha);
+  }
+
+  const t = (1 - HOLE) / g;
+  const saida = [];
+  for (let n = 1; n <= g; n++) {
+    const largura = 1 << n;
+    const w = state.abertura / largura;
+    for (let j = 0; j < largura; j++) {
+      const b0 = -state.abertura / 2 + state.rotacao + j * w;
+      saida.push({
+        gen: n, idx: j, key: n + ":" + j, id: grelha[n][j], pai: grelha[n - 1][j >> 1] || null,
+        b0: b0, b1: b0 + w,
+        r0: HOLE + (n - 1) * t,
+        r1: HOLE + n * t,
+      });
+    }
+  }
+  return saida;
+}
+
+function transformacao() {
+  const cw = canvas.clientWidth || 800;
+  const ch = canvas.clientHeight || 600;
+  const a0 = -state.abertura / 2 + state.rotacao;
+  const a1 = a0 + state.abertura;
+  const amostras = [a0, a1];
+  for (let c = -720; c <= 720; c += 90) if (c > a0 && c < a1) amostras.push(c);
+  if (state.abertura >= 359) amostras.push(a0 + 90, a0 + 180, a0 + 270);
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  for (const a of amostras) {
+    const [x, y] = pol(a, 1);
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const margem = 22;
+  const base = Math.min((cw - margem * 2) / Math.max(maxX - minX, 1e-6),
+                        (ch - margem * 2) / Math.max(maxY - minY, 1e-6));
+  const escala = base * (state.zoom / 100);
+  const cx = cw / 2 - ((minX + maxX) / 2) * escala + state.panX;
+  const cy = ch / 2 - ((minY + maxY) / 2) * escala + state.panY;
+  return { escala, cx, cy };
+}
+
+function corDe(p, gen) {
+  if (state.cores === "geracao") return CORES_GERACAO[(gen - 1 + CORES_GERACAO.length) % CORES_GERACAO.length];
+  if (state.cores === "sexo") return p.sex === "F" ? "#f28482" : p.sex === "M" ? "#8ecae6" : "#c2cbd8";
+  return corLocal(p);
+}
+
+/* ------------------------------------------------------------------ texto */
+function encurtar(txt, max) {
+  if (max <= 8) return "";
+  if (ctx.measureText(txt).width <= max) return txt;
+  let s = txt;
+  while (s.length > 2 && ctx.measureText(s + "…").width > max) s = s.slice(0, -1);
+  return s.trim() + "…";
+}
+function quebrar(txt, max, maxLinhas) {
+  const palavras = txt.split(/\s+/);
+  const linhas = [];
+  let atual = "";
+  for (const palavra of palavras) {
+    const teste = atual ? atual + " " + palavra : palavra;
+    if (ctx.measureText(teste).width <= max || !atual) atual = teste;
+    else { linhas.push(atual); atual = palavra; }
+  }
+  if (atual) linhas.push(atual);
+  if (linhas.length <= maxLinhas) return linhas;
+  const corte = linhas.slice(0, maxLinhas);
+  corte[maxLinhas - 1] = encurtar(corte[maxLinhas - 1] + " " + linhas[maxLinhas].split(" ")[0], max);
+  return corte;
+}
+
+/* --------------------------------------------------------------- desenho */
+function redimensionar() {
+  dpr = window.devicePixelRatio || 1;
+  const l = canvas.clientWidth, a = canvas.clientHeight;
+  const w = Math.max(1, Math.round(l * dpr)), h = Math.max(1, Math.round(a * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function desenhar() {
+  redimensionar();
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const fundo = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+  fundo.addColorStop(0, "#151b26");
+  fundo.addColorStop(1, "#0b0e14");
+  ctx.fillStyle = fundo;
+  ctx.fillRect(0, 0, cw, ch);
+
+  vista = transformacao();
+  slots = construirSlots();
+  const escala = vista.escala, cx = vista.cx, cy = vista.cy;
+
+  for (const s of slots) {
+    const ab = setorAbertura(s);
+    const p = s.id ? P[s.id] : null;
+    const caminho = new Path2D();
+    caminho.arc(cx, cy, s.r1 * escala, ang(ab[0]), ang(ab[1]), false);
+    caminho.arc(cx, cy, s.r0 * escala, ang(ab[1]), ang(ab[0]), true);
+    caminho.closePath();
+    s.caminho = caminho;
+    s.aberto = ab;
+    s.pessoa = p;
+    s.midR = ((s.r0 + s.r1) / 2) * escala;
+    s.radial = (s.r1 - s.r0) * escala;
+    s.arco = (ab[1] - ab[0]) * RAD * s.midR;
+
+    if (!p) {
+      if (!state.vazios) continue;
+      ctx.fillStyle = "rgba(255,255,255,0.02)";
+      ctx.fill(caminho);
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = "rgba(255,255,255,0.09)";
+      ctx.lineWidth = 1;
+      ctx.stroke(caminho);
+      ctx.restore();
+      continue;
+    }
+    const cor = corDe(p, s.gen);
+    s.cor = cor;
+    ctx.fillStyle = p.stub ? rgba(cor, 0.14) : rgba(cor, 0.88);
+    ctx.fill(caminho);
+    ctx.save();
+    if (p.stub) ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = p.stub ? rgba(cor, 0.5) : escurecer(cor, 0.55);
+    ctx.lineWidth = 1;
+    ctx.stroke(caminho);
+    ctx.restore();
+  }
+
+  for (const s of slots) if (s.pessoa) rotular(s, cx, cy);
+
+  const raiz = P[state.raiz];
+  const hubR = Math.max(8, HOLE * escala);
+  const corRaiz = corDe(raiz, 0);
+  ctx.beginPath();
+  ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(corRaiz, 0.95);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = escurecer(corRaiz, 0.5);
+  ctx.stroke();
+
+  const tam = clamp(hubR * 0.23, 8.5, 13);
+  ctx.font = "600 " + tam.toFixed(1) + "px 'Segoe UI', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#14181f";
+  const linhas = quebrar(nomeDe(raiz), hubR * 1.62, 3);
+  const alt = tam * 1.2;
+  let y = cy - ((linhas.length - 1) * alt) / 2;
+  for (const ln of linhas) { ctx.fillText(ln, cx, y); y += alt; }
+
+  // os slots são recriados a cada desenho, por isso a comparação é feita
+  // pela chave 'geraçao:índice' e não pela identidade do objecto
+  const alvoKey = state.sobre === "raiz" ? "raiz" : state.sobre ? state.sobre.key : null;
+  const selId = state.selecionado;
+  for (const s of slots) {
+    if (!s.pessoa) continue;
+    if (alvoKey !== s.key && !(selId && s.id === selId)) continue;
+    ctx.save();
+    ctx.lineWidth = alvoKey === s.key ? 2.5 : 2;
+    ctx.strokeStyle = alvoKey === s.key ? "#ffffff" : "#ffd166";
+    ctx.stroke(s.caminho);
+    ctx.restore();
+  }
+  if (alvoKey === "raiz" || selId === state.raiz) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, hubR + 2, 0, Math.PI * 2);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = alvoKey === "raiz" ? "#ffffff" : "#ffd166";
+    ctx.stroke();
+  }
+}
+
+function rotular(s, cx, cy) {
+  if (s.radial < 30 || s.arco < 12) return;
+  const p = s.pessoa;
+  const nome = state.curtos ? nomeCurto(p) : nomeDe(p);
+  const extras = [];
+  if (state.datas) { const a = anosDe(p); if (a) extras.push(a); }
+  if (state.locais) { const l = localDe(p.nascimento) || localDe(p.obito); if (l) extras.push(l); }
+  const duas = s.arco >= 30 && s.radial >= 44 && extras.length > 0;
+  const linhas = duas ? [nome, extras.join("  ·  ")] : [nome];
+  const radial = s.radial - 12;
+
+  ctx.save();
+  ctx.clip(s.caminho);
+  ctx.translate(cx, cy);
+  const bMid = (s.aberto[0] + s.aberto[1]) / 2;
+  const invertido = Math.sin(bMid * RAD) < 0;
+  ctx.rotate(ang(bMid) + (invertido ? Math.PI : 0));
+  const x = invertido ? -s.midR : s.midR;
+  const tam = clamp(s.radial / 6.2, 8.5, 13);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = p.stub ? "rgba(205,215,232,0.78)" : "#151a22";
+  const alt = tam * 1.22;
+  let y = -((linhas.length - 1) * alt) / 2;
+  for (let i = 0; i < linhas.length; i++) {
+    ctx.font = (i === 0 ? "600 " : "") + tam.toFixed(1) + "px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(encurtar(linhas[i], radial), x, y);
+    y += alt;
+  }
+  ctx.restore();
+}
+
+let pendente = false;
+function agendar() {
+  if (pendente) return;
+  pendente = true;
+  requestAnimationFrame(() => { pendente = false; desenhar(); });
+}
+
+/* --------------------------------------------------------- interatividade */
+function pos(ev) {
+  const r = canvas.getBoundingClientRect();
+  return [ev.clientX - r.left, ev.clientY - r.top];
+}
+function alvoEm(mx, my) {
+  if (!vista) return null;
+  const dx = mx - vista.cx, dy = my - vista.cy;
+  const r = Math.hypot(dx, dy) / vista.escala;
+  if (r <= HOLE) return "raiz";
+  const b = Math.atan2(dx, -dy) / RAD;
+  for (const s of slots) {
+    if (r < s.r0 || r > s.r1) continue;
+    // testa o sector inteiro (b0..b1) e nao o sector ja com o espaco
+    // aplicado, para que os intervalos entre sectores continuem clicaveis
+    if (dentro(b, s.b0, s.b1)) return s;
+  }
+  return null;
+}
+function contarDica(alvo, mx, my) {
+  if (arrasto && arrasto.moveu) { dica.hidden = true; return; }
+  const p = alvo === "raiz" ? P[state.raiz] : alvo && alvo.id ? P[alvo.id] : null;
+  if (!p) { dica.hidden = true; return; }
+  dica.textContent = "";
+  dica.appendChild(el("b", null, nomeDe(p) + (p.stub ? "  (sem nota)" : "")));
+  const partes = [];
+  const n = conj(p.nascimento), o = conj(p.obito);
+  if (n) partes.push("★ " + n);
+  if (o) partes.push("† " + o);
+  if (p.hipocoristico) partes.push("“" + p.hipocoristico + "”");
+  //if (p.apelidos.length) partes.push(p.apelidos.join(" · "));
+  dica.appendChild(el("span", null, partes.length ? partes.join("   ") : "sem datas conhecidas"));
+  dica.hidden = false;
+  const r = canvas.getBoundingClientRect();
+  let x = mx + 16, y = my + 16;
+  const w = dica.offsetWidth, h = dica.offsetHeight;
+  if (x + w > r.width - 8) x = Math.max(8, mx - w - 14);
+  if (y + h > r.height - 8) y = Math.max(8, my - h - 14);
+  dica.style.left = x + "px";
+  dica.style.top = y + "px";
+}
+
+let arrasto = null;
+
+canvas.addEventListener("mousedown", (ev) => {
+  if (ev.button !== 0) return;
+  arrasto = { x: ev.clientX, y: ev.clientY, px: state.panX, py: state.panY, moveu: false };
+  canvas.classList.add("a-mover");
+});
+
+canvas.addEventListener("mousemove", (ev) => {
+  if (arrasto) return;
+  const p = pos(ev);
+  const alvo = alvoEm(p[0], p[1]);
+  state.sobre = alvo;
+  canvas.style.cursor = alvo && (alvo === "raiz" || alvo.id) ? "pointer" : "grab";
+  contarDica(alvo, p[0], p[1]);
+  agendar();
+});
+
+canvas.addEventListener("mouseleave", () => {
+  if (arrasto) return;
+  state.sobre = null;
+  dica.hidden = true;
+  agendar();
+});
+
+window.addEventListener("mousemove", (ev) => {
+  if (!arrasto) return;
+  const dx = ev.clientX - arrasto.x, dy = ev.clientY - arrasto.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) arrasto.moveu = true;
+  if (arrasto.moveu) {
+    state.panX = arrasto.px + dx;
+    state.panY = arrasto.py + dy;
+    dica.hidden = true;
+    agendar();
+  }
+});
+
+window.addEventListener("mouseup", (ev) => {
+  if (!arrasto) return;
+  const clique = !arrasto.moveu;
+  arrasto = null;
+  canvas.classList.remove("a-mover");
+  if (!clique || !canvas.contains(ev.target)) return;
+  const p = pos(ev);
+  const alvo = alvoEm(p[0], p[1]);
+  if (alvo === "raiz") abrirPessoa(state.raiz);
+  else if (alvo && alvo.id) abrirPessoa(alvo.id);
+  else fecharPainel();
+});
+
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const p = pos(ev);
+  const antes = state.zoom;
+  state.zoom = clamp(antes * Math.exp(-ev.deltaY * 0.0015), 30, 260);
+  const k = state.zoom / antes;
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  state.panX = p[0] - cw / 2 - (p[0] - cw / 2 - state.panX) * k;
+  state.panY = p[1] - ch / 2 - (p[1] - ch / 2 - state.panY) * k;
+  sincronizar();
+  agendar();
+}, { passive: false });
+
+window.addEventListener("keydown", (ev) => {
+  if (ev.target && /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+  const k = ev.key;
+  if (k === "Escape") fecharPainel();
+  else if (k === "r" || k === "R") recentrar();
+  else if (k === "+" || k === "=") { state.zoom = clamp(state.zoom + 15, 30, 260); sincronizar(); agendar(); }
+  else if (k === "-") { state.zoom = clamp(state.zoom - 15, 30, 260); sincronizar(); agendar(); }
+  else if (k === "ArrowLeft") { state.rotacao -= 5; sincronizar(); agendar(); }
+  else if (k === "ArrowRight") { state.rotacao += 5; sincronizar(); agendar(); }
+  else if (k === "ArrowUp") { state.geracoes = clamp(state.geracoes + 1, 1, 8); sincronizar(); agendar(); }
+  else if (k === "ArrowDown") { state.geracoes = clamp(state.geracoes - 1, 1, 8); sincronizar(); agendar(); }
+});
+
+window.addEventListener("resize", agendar);
+
+/* ------------------------------------------------------- painel lateral */
+function uriObsidian(rel) {
+  return "obsidian://open?vault=" + encodeURIComponent(VAULT) + "&file=" + encodeURIComponent(rel);
+}
+function atrib(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function ddPeriodo(o) {
+  const d = el("div");
+  const t = dataPt(o);
+  if (t) d.appendChild(el("span", null, t));
+  const l = localDe(o);
+  if (l) {
+    const a = el("a", null, (t ? " · " : "") + l);
+    a.href = uriObsidian("Locais/" + l);
+    a.style.cssText = "color:var(--acento2);text-decoration:none";
+    d.appendChild(a);
+  }
+  if (!t && !l) d.appendChild(el("span", null, "—"));
+  return d;
+}
+
+function botaoPessoa(id, papel, quando) {
+  const q = P[id];
+  const b = el("button", "pessoa" + (q.stub ? " novo" : ""));
+  const ponto = el("span", "ponto");
+  ponto.style.background = corLocal(q);
+  b.appendChild(ponto);
+  if (papel) b.appendChild(el("span", "papel", papel));
+  b.appendChild(el("span", "quem", nomeDe(q)));
+  const anos = anosDe(q);
+  if (anos) b.appendChild(el("span", "quando", anos));
+  else if (quando) b.appendChild(el("span", "quando", quando));
+  b.onclick = () => abrirPessoa(id);
+  return b;
+}
+
+function secaoLista(titulo, itens, pai) {
+  const validos = itens.filter((i) => i && P[i.id]);
+  if (!validos.length) return;
+  const sec = el("section", "sec");
+  sec.appendChild(el("h3", null, titulo));
+  const caixa = el("div", "lista");
+  for (const i of validos) caixa.appendChild(botaoPessoa(i.id, i.papel, i.quando));
+  sec.appendChild(caixa);
+  pai.appendChild(sec);
+}
+
+function notasHtml(texto) {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => esc(s)
+    .replace(/\[\[([^\[\]|]+)(?:\|([^\[\]]+))?\]\]/g, (m, t, l) => {
+      const nome = l || t;
+      return P[t] ? '<a data-p="' + atrib(t) + '">' + esc(nome) + "</a>"
+                  : '<span class="wl sem">' + esc(nome) + "</span>";
+    })
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  const saida = [];
+  let lista = false;
+  for (const linha of String(texto).split(/\r?\n/)) {
+    const t = linha.trim();
+    if (/^[-•]\s+/.test(t)) {
+      if (!lista) { saida.push("<ul>"); lista = true; }
+      saida.push("<li>" + inline(t.replace(/^[-•]\s+/, "")) + "</li>");
+      continue;
+    }
+    if (lista) { saida.push("</ul>"); lista = false; }
+    if (!t) continue;
+    const forte = /^\*\*([^*]+)\*\*:?$/.exec(t);
+    saida.push(forte ? "<p><strong>" + esc(forte[1]) + "</strong></p>" : "<p>" + inline(t) + "</p>");
+  }
+  if (lista) saida.push("</ul>");
+  return saida.join("");
+}
+
+function abrirPessoa(id) {
+  const p = P[id];
+  if (!p) return;
+  state.selecionado = id;
+  painel.classList.add("aberto");
+  desenharPainel(p);
+  agendar();
+}
+
+function fecharPainel() {
+  painel.classList.remove("aberto");
+  state.selecionado = null;
+  agendar();
+}
+
+function desenharPainel(p) {
+  document.getElementById("pNome").textContent = nomeDe(p);
+  const sub = [];
+  const anos = anosDe(p);
+  if (anos) sub.push(anos);
+  if (p.hipocoristico) sub.push("“" + p.hipocoristico + "”");
+  sub.push(p.stub ? "sem nota" : p.id);
+  document.getElementById("pSub").textContent = sub.join("  ·  ");
+
+  const corpo = document.getElementById("corpoPainel");
+  corpo.textContent = "";
+
+  const acoes = el("div", "acoes");
+  const bCentrar = el("button", "bt principal", "Centrar aqui");
+  bCentrar.onclick = () => {
+    state.raiz = p.id;
+    recentrar();
+    abrirPessoa(p.id);
+  };
+  acoes.appendChild(bCentrar);
+  if (!p.stub && p.nota) {
+    const bNota = el("button", "bt", "Obsidian");
+    bNota.onclick = () => { window.location.href = uriObsidian(p.nota); };
+    acoes.appendChild(bNota);
+  }
+  corpo.appendChild(acoes);
+
+  const sec = el("section", "sec");
+  sec.appendChild(el("h3", null, "Dados"));
+  const dl = el("dl", "dados");
+  const addLinha = (rotulo, valor) => {
+    if (!valor) return;
+    dl.appendChild(el("dt", null, rotulo));
+    const dd = el("dd");
+    if (valor instanceof Node) dd.appendChild(valor);
+    else dd.textContent = valor;
+    dl.appendChild(dd);
+  };
+  addLinha("Nascimento", ddPeriodo(p.nascimento));
+  addLinha("Batismo", (dataPt(p.batismo) || localDe(p.batismo)) ? ddPeriodo(p.batismo) : null);
+  addLinha("Óbito", ddPeriodo(p.obito));
+  addLinha("Hipocor.", p.hipocoristico || null);
+  if (p.apelidos.length) {
+    const dd = el("dd");
+    for (const a of p.apelidos) {
+      const c = el("span", "chip");
+      const ponto = el("span", "ponto");
+      ponto.style.background = PALETA[a.toLowerCase()] || PALETA.outro;
+      c.appendChild(ponto);
+      c.appendChild(document.createTextNode(a));
+      dd.appendChild(c);
+    }
+    dl.appendChild(el("dt", null, "Apelidos"));
+    dl.appendChild(dd);
+  }
+  addLinha("Sexo", p.sex === "F" ? "feminino" : p.sex === "M" ? "masculino" : null);
+  sec.appendChild(dl);
+  corpo.appendChild(sec);
+
+  secaoLista("Pais", [
+    p.pai ? { id: p.pai, papel: "Pai" } : null,
+    p.mae ? { id: p.mae, papel: "Mãe" } : null,
+  ], corpo);
+
+  secaoLista("Cônjuges", p.conjuges.map((c) => ({
+    id: c.id,
+    quando: [c.data, c.local].filter(Boolean).join(", "),
+  })), corpo);
+
+  secaoLista("Irmãos", p.irmaos.map((id) => ({ id: id })), corpo);
+  secaoLista("Filhos", p.filhos.map((id) => ({ id: id })), corpo);
+
+  if (p.notas) {
+    const s = el("section", "sec");
+    s.appendChild(el("h3", null, "Notas"));
+    const d = el("div", "notas");
+    d.innerHTML = notasHtml(p.notas);
+    s.appendChild(d);
+    corpo.appendChild(s);
+  }
+
+  if (p.documentos && p.documentos.length) {
+    const s = el("section", "sec");
+    s.appendChild(el("h3", null, "Documentos"));
+    const caixa = el("div", "docs");
+    for (const doc of p.documentos) {
+      const a = el("a", null, doc.label || doc.file);
+      a.href = uriObsidian("Documentos/" + doc.file);
+      a.title = doc.file;
+      caixa.appendChild(a);
+    }
+    s.appendChild(caixa);
+    corpo.appendChild(s);
+  }
+
+  const rodape = el("div", "rodape");
+  if (p.stub) {
+    rodape.innerHTML = "Sem nota em <code>Pessoas/</code>" +
+      (p.irmaos.length || p.filhos.length || p.pai || p.mae
+        ? " — as relações foram deduzidas das notas de outros familiares." : ".");
+  } else {
+    const linhas = ["<code>" + atrib(p.nota || "") + "</code>"];
+    if (p.criado) linhas.push("criado em " + atrib(p.criado));
+    if (p.tags && p.tags.length) linhas.push(atrib(p.tags.join("  ")));
+    rodape.innerHTML = linhas.join("<br>");
+  }
+  corpo.appendChild(rodape);
+  corpo.scrollTop = 0;
+}
+
+/* ------------------------------------------------------------- controlos */
+const UI = {
+  busca: document.getElementById("busca"),
+  resultados: document.getElementById("resultados"),
+  geracoes: document.getElementById("geracoes"),
+  abertura: document.getElementById("abertura"),
+  rotacao: document.getElementById("rotacao"),
+  espaco: document.getElementById("espaco"),
+  zoom: document.getElementById("zoom"),
+  cores: document.getElementById("cores"),
+  ckDatas: document.getElementById("ckDatas"),
+  ckLocais: document.getElementById("ckLocais"),
+  ckVazios: document.getElementById("ckVazios"),
+  ckCurtos: document.getElementById("ckCurtos"),
+  vGeracoes: document.getElementById("vGeracoes"),
+  vAbertura: document.getElementById("vAbertura"),
+  vRotacao: document.getElementById("vRotacao"),
+  vEspaco: document.getElementById("vEspaco"),
+  vZoom: document.getElementById("vZoom"),
+  btRecentrar: document.getElementById("btRecentrar"),
+  btPng: document.getElementById("btPng"),
+  alternar: document.getElementById("alternarControlos"),
+  controlos: document.getElementById("controlos"),
+};
+
+function sincronizar() {
+  UI.geracoes.value = state.geracoes;
+  UI.vGeracoes.textContent = state.geracoes + (state.geracoes === 1 ? " anel" : " anéis");
+  UI.abertura.value = state.abertura;
+  UI.vAbertura.textContent = state.abertura + "°";
+  UI.rotacao.value = state.rotacao;
+  UI.vRotacao.textContent = state.rotacao + "°";
+  UI.espaco.value = state.espaco;
+  UI.vEspaco.textContent = state.espaco + "°";
+  UI.zoom.value = state.zoom;
+  UI.vZoom.textContent = state.zoom + "%";
+  UI.cores.value = state.cores;
+  UI.ckDatas.checked = state.datas;
+  UI.ckLocais.checked = state.locais;
+  UI.ckVazios.checked = state.vazios;
+  UI.ckCurtos.checked = state.curtos;
+}
+
+function recentrar() {
+  state.panX = 0;
+  state.panY = 0;
+  state.zoom = 100;
+  sincronizar();
+  agendar();
+}
+
+function profundidade(id) {
+  let n = 0;
+  let atual = [id];
+  while (atual.length && n < 8) {
+    const prox = [];
+    for (const x of atual) {
+      const p = P[x];
+      if (!p) continue;
+      if (p.pai) prox.push(p.pai);
+      if (p.mae) prox.push(p.mae);
+    }
+    if (!prox.length) break;
+    n++;
+    atual = prox;
+  }
+  return n;
+}
+
+const TODOS = Object.values(P).sort((a, b) =>
+  (a.stub ? 1 : 0) - (b.stub ? 1 : 0) || nomeDe(a).localeCompare(nomeDe(b), "pt"));
+
+function procurar(q) {
+  const termos = norm(q).split(/\s+/).filter(Boolean);
+  if (!termos.length) return [];
+  const saida = [];
+  for (const p of TODOS) {
+    const alvo = norm(p.id + " " + p.nome + " " + p.desambiguacao + " " + p.apelidos.join(" "));
+    if (termos.every((t) => alvo.indexOf(t) >= 0)) saida.push(p);
+    if (saida.length >= 8) break;
+  }
+  return saida;
+}
+
+function mostrarResultados() {
+  const termo = UI.busca.value.trim();
+  const lista = termo ? procurar(termo) : [];
+  UI.resultados.textContent = "";
+  if (termo && !lista.length) {
+    UI.resultados.appendChild(el("small", null, "sem resultados"));
+    return;
+  }
+  for (const p of lista) {
+    const b = el("button");
+    const ponto = el("span", "ponto");
+    ponto.style.background = corLocal(p);
+    b.appendChild(ponto);
+    b.appendChild(el("span", null, nomeDe(p)));
+    b.appendChild(el("small", null, anosDe(p)));
+    b.onclick = () => {
+      irPara(p.id);
+      UI.busca.value = "";
+      UI.resultados.textContent = "";
+    };
+    UI.resultados.appendChild(b);
+  }
+}
+
+function irPara(id) {
+  state.raiz = id;
+  state.geracoes = clamp(profundidade(id) || 1, 1, 8);
+  recentrar();
+  abrirPessoa(id);
+}
+
+UI.busca.addEventListener("input", mostrarResultados);
+UI.busca.addEventListener("focus", mostrarResultados);
+UI.busca.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    const lista = procurar(UI.busca.value);
+    if (lista.length) {
+      irPara(lista[0].id);
+      UI.busca.value = "";
+      UI.resultados.textContent = "";
+    }
+  } else if (ev.key === "Escape") {
+    UI.busca.value = "";
+    UI.resultados.textContent = "";
+    UI.busca.blur();
+  }
+});
+
+UI.geracoes.addEventListener("input", () => { state.geracoes = +UI.geracoes.value; sincronizar(); agendar(); });
+UI.abertura.addEventListener("input", () => { state.abertura = +UI.abertura.value; sincronizar(); agendar(); });
+UI.rotacao.addEventListener("input", () => { state.rotacao = +UI.rotacao.value; sincronizar(); agendar(); });
+UI.espaco.addEventListener("input", () => { state.espaco = +UI.espaco.value; sincronizar(); agendar(); });
+UI.zoom.addEventListener("input", () => { state.zoom = +UI.zoom.value; sincronizar(); agendar(); });
+UI.cores.addEventListener("change", () => { state.cores = UI.cores.value; agendar(); });
+UI.ckDatas.addEventListener("change", () => { state.datas = UI.ckDatas.checked; agendar(); });
+UI.ckLocais.addEventListener("change", () => { state.locais = UI.ckLocais.checked; agendar(); });
+UI.ckVazios.addEventListener("change", () => { state.vazios = UI.ckVazios.checked; agendar(); });
+UI.ckCurtos.addEventListener("change", () => { state.curtos = UI.ckCurtos.checked; agendar(); });
+UI.btRecentrar.addEventListener("click", recentrar);
+UI.alternar.addEventListener("click", () => {
+  UI.controlos.classList.toggle("fechado");
+  UI.alternar.textContent = UI.controlos.classList.contains("fechado") ? "▸" : "▾";
+});
+
+UI.btPng.addEventListener("click", () => {
+  const selecionado = state.selecionado, sobre = state.sobre;
+  state.selecionado = null;
+  state.sobre = null;
+  dica.hidden = true;
+  desenhar();
+  canvas.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "arvore-" + state.raiz.replace(/\s+/g, "-") + ".png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    state.selecionado = selecionado;
+    state.sobre = sobre;
+    agendar();
+  }, "image/png");
+});
+
+document.getElementById("btFechar").addEventListener("click", fecharPainel);
+document.getElementById("corpoPainel").addEventListener("click", (ev) => {
+  const alvo = ev.target && ev.target.closest ? ev.target.closest("[data-p]") : null;
+  if (alvo) {
+    ev.preventDefault();
+    abrirPessoa(alvo.getAttribute("data-p"));
+  }
+});
+
+/* ------------------------------------------------------------------ arranque */
+function iniciar() {
+  state.geracoes = clamp(profundidade(state.raiz) || 1, 2, 5);
+  sincronizar();
+  const m = DATA.meta;
+  hud.textContent = m.pessoas + " pessoas  ·  " + m.comNota + " com nota  ·  " +
+    (m.ambito && m.ambito !== "árvore completa" ? m.ambito + "  ·  " : "") +
+    "gerado a " + m.gerado + "  ·  roda para ampliar, arrasta para mover";
+  desenhar();
+  abrirPessoa(state.raiz);
+}
+
+iniciar();
+})();
+</script>
+</body>
+</html>
