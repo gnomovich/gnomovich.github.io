@@ -6,7 +6,7 @@
     <title>FamilyTree — user manual</title>
     <meta
       name="description"
-      content="User manual for FamilyTree$11.2.0: installation, fan chart, person records, relationships, events, photographs and documents, views, GEDCOM, backups and troubleshooting."
+      content="User manual for FamilyTree 1.2.1: installation, fan chart, person records, relationships, events, photographs and documents, views, GEDCOM, backups and troubleshooting."
     />
     <meta name="color-scheme" content="dark" />
     <link rel="stylesheet" href="styles.css" />
@@ -31,7 +31,7 @@
             <span class="current" aria-current="true">EN</span>
             <a href="pt-PT/documentation.html" hreflang="pt-PT" lang="pt-PT">PT</a>
           </span>
-          <a class="btn primary" href="FamilyTree_1.2.0_x64_en-US.msi" download>Download</a>
+          <a class="btn primary" href="FamilyTree_1.2.1_x64_en-US.msi" download>Download</a>
         </nav>
       </div>
     </header>
@@ -62,7 +62,7 @@
 
       <main class="doc-body">
         <h1>FamilyTree — user manual</h1>
-        <p class="lead">Version 1.2.0 · Windows 10/11 · written for the person doing the research.</p>
+        <p class="lead">Version 1.2.1 · Windows 10/11 · written for the person doing the research.</p>
 
         <h2 id="what">1. What FamilyTree is</h2>
         <p>
@@ -80,7 +80,7 @@
 
         <h2 id="install">2. Installing and first run</h2>
         <ol>
-          <li>Download <code>FamilyTree_1.2.0_x64_en-US.msi</code> from the overview page and run it.</li>
+          <li>Download <code>FamilyTree_1.2.1_x64_en-US.msi</code> from the overview page and run it.</li>
           <li>
             The installer is not code-signed, so Windows SmartScreen may ask for confirmation:
             choose <em>More info → Run anyway</em>.
@@ -111,7 +111,8 @@
             <strong>Controls (left)</strong> — central person search with <em>New person</em>,
             the <em>View</em> selector, and the controls of the view you are in: fan appearance
             (generations, opening, orientation, spacing, zoom, colouring, display checkboxes)
-            when the fan is open, or the tree depth when a pedigree/descendants view is open.
+            when the fan is open, or the tree depth and Back/Forward history when a
+            pedigree/descendants view is open.
             <em>Recentre</em> and <em>Save PNG</em> appear only where they make sense.
           </li>
           <li>
@@ -238,12 +239,33 @@
         <p>Everything is an option of the <em>View</em> selector; closing a view returns to the fan chart.</p>
         <ul>
           <li><strong>Table</strong> — the person list with filters (name, surname, sex, living/deceased, birth place) and sortable columns; a click opens the person.</li>
-          <li><strong>Pedigree</strong> — ancestors to the right, 2–6 generations (chosen in the <em>Tree</em> zone of the control panel), drawn as plain SVG with zoom, pan and click-to-recentre.</li>
+          <li><strong>Pedigree</strong> — ancestors to the right, 2–6 generations (chosen in the <em>Tree</em> zone of the control panel), drawn as plain SVG with wheel zoom and drag-to-pan. The centred person's children appear to the left, continuing the horizontal axis.</li>
           <li><strong>Descendants</strong> — children below the person, 3, 5, 8, 13, 21 or 34 generations (the <em>Tree</em> zone in the control panel remembers the depth of each mode); siblings stay side by side, the links never cross, and each person with drawn children shows the spouse of that union in a muted half-box (<span aria-hidden="true">⚭</span>), with <code>+N</code> for other marriages.</li>
           <li><strong>Statistics</strong> — totals, oldest/newest, average age at death, endogamy (siblings and 1st–4th cousins), surnames, births and deaths per decade, birth places and data gaps.</li>
           <li><strong>Timeline</strong> — every dated event by decade or by year, stacked by type.</li>
           <li><strong>Places</strong> — events and people grouped by place, filterable and sortable.</li>
         </ul>
+        <h3>Navigating the trees</h3>
+        <p>
+          The trees are movable windows of a fixed depth. A click on a <strong>solid card</strong>
+          only opens that person's details; it does not change the centre. Hover a solid card, or
+          focus it with the keyboard, to reveal its <strong>faint cards</strong>. Clicking a faint
+          card moves the window one generation toward that branch while keeping the same view and
+          depth:
+        </p>
+        <ul>
+          <li><strong>Pedigree</strong> — the centred person's undrawn children appear faintly to the left. An ancestor on the outer edge shows that ancestor's parents beyond it to the right. Faint ancestors on the father's side centre the father; those on the mother's side centre the mother; a faint child centres that child.</li>
+          <li><strong>Descendants</strong> — the centred person's undrawn parents appear faintly above. A descendant on the outer edge shows its undrawn children below. A faint parent centres that parent; a faint child centres the next descendant of the current centre on that path.</li>
+        </ul>
+        <p>
+          Only direct-line relatives are suggested: siblings, uncles, aunts and partners are never
+          destinations. The faint cards can be reached with <kbd>Tab</kbd> and opened with
+          <kbd>Enter</kbd> or <kbd>Space</kbd>. Use <em>← Back</em> and <em>Forward →</em> in the
+          <em>Tree</em> zone (or <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd>) to
+          revisit earlier views; they restore the centred person, depth, zoom and pan. Solid
+          selections do not create history entries, and faint previews are never included in a
+          PNG export.
+        </p>
         <figure class="doc-figure">
           <img src="img/estatisticas.png" width="1200" height="800" alt="Statistics view with the endogamy panel first" />
           <figcaption>The statistics view packs its panels in columns; the endogamy panel comes first.</figcaption>
@@ -306,7 +328,11 @@
             <tr><td>Fan chart</td><td>Wheel</td><td>Zoom</td></tr>
             <tr><td>Fan chart</td><td>Drag</td><td>Pan</td></tr>
             <tr><td>Fan chart</td><td><kbd>Enter</kbd> on a focused sector</td><td>Open the person</td></tr>
-            <tr><td>Trees</td><td>Wheel / drag / click</td><td>Zoom, pan, re-centre</td></tr>
+            <tr><td>Trees</td><td>Wheel / drag</td><td>Zoom / pan</td></tr>
+            <tr><td>Trees</td><td>Hover or focus a solid card</td><td>Reveal faint one-generation destinations</td></tr>
+            <tr><td>Trees</td><td>Click or <kbd>Enter</kbd> on a solid card</td><td>Open the person in the details panel only</td></tr>
+            <tr><td>Trees</td><td>Click or <kbd>Enter</kbd> on a faint card</td><td>Move the centre one generation toward that branch</td></tr>
+            <tr><td>Trees</td><td><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back / Forward: restore the previous centre, depth, zoom and pan</td></tr>
             <tr><td>Image viewer</td><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Zoom in / out</td></tr>
             <tr><td>Image viewer</td><td><kbd>0</kbd> / <kbd>1</kbd></td><td>Fit / 100%</td></tr>
             <tr><td>Image viewer</td><td><kbd>R</kbd></td><td>Rotate 90°</td></tr>
@@ -357,7 +383,7 @@
         </p>
         <p>
           <a class="btn primary" href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Send feedback</a>
-          <a class="btn ghost" href="FamilyTree_1.2.0_x64_en-US.msi" download>Download FamilyTree$11.2.0</a>
+          <a class="btn ghost" href="FamilyTree_1.2.1_x64_en-US.msi" download>Download FamilyTree 1.2.1</a>
         </p>
 
         <nav class="doc-nav" aria-label="Page navigation">
@@ -369,7 +395,7 @@
 
     <footer class="site">
       <div class="wrap">
-        <span>FamilyTree v1.2.0 · 13 December 2026</span>
+        <span>FamilyTree v1.2.1 · 18 December 2026</span>
         <span>
           <a href="index.html">Overview</a> ·
           <a href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Feedback</a> ·

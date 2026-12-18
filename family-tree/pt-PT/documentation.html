@@ -6,7 +6,7 @@
     <title>FamilyTree — manual do utilizador</title>
     <meta
       name="description"
-      content="Manual do utilizador do FamilyTree$11.2.0: instalação, leque, pessoas, relações, eventos, fotografias e documentos, vistas, GEDCOM, cópias de segurança e resolução de problemas."
+      content="Manual do utilizador do FamilyTree 1.2.1: instalação, leque, pessoas, relações, eventos, fotografias e documentos, vistas, GEDCOM, cópias de segurança e resolução de problemas."
     />
     <meta name="color-scheme" content="dark" />
     <link rel="stylesheet" href="../styles.css" />
@@ -31,7 +31,7 @@
             <a href="../documentation.html" hreflang="en" lang="en">EN</a>
             <span class="current" aria-current="true">PT</span>
           </span>
-          <a class="btn primary" href="../FamilyTree_1.2.0_x64_en-US.msi" download>Transferir</a>
+          <a class="btn primary" href="../FamilyTree_1.2.1_x64_en-US.msi" download>Transferir</a>
         </nav>
       </div>
     </header>
@@ -62,7 +62,7 @@
 
       <main class="doc-body">
         <h1>FamilyTree — manual do utilizador</h1>
-        <p class="lead">Versão 1.2.0 · Windows 10/11 · escrito para quem faz a investigação.</p>
+        <p class="lead">Versão 1.2.1 · Windows 10/11 · escrito para quem faz a investigação.</p>
 
         <h2 id="oque">1. O que é o FamilyTree</h2>
         <p>
@@ -81,7 +81,7 @@
 
         <h2 id="instalar">2. Instalação e primeiro arranque</h2>
         <ol>
-          <li>Transfira <code>FamilyTree_1.2.0_x64_en-US.msi</code> da página de apresentação e execute-o.</li>
+          <li>Transfira <code>FamilyTree_1.2.1_x64_en-US.msi</code> da página de apresentação e execute-o.</li>
           <li>
             O instalador não está assinado, por isso o SmartScreen do Windows pode pedir
             confirmação: escolha <em>Mais informações → Executar mesmo assim</em>.
@@ -110,7 +110,7 @@
             <strong>Controlos (esquerda)</strong> — procura da pessoa central com <em>Nova pessoa</em>,
             o seletor <em>Vista</em> e os controlos da vista aberta: aparência do leque (gerações,
             abertura, orientação, espaço, zoom, cor e opções de visualização) quando o leque está
-            aberto, ou a profundidade da árvore no pedigree/descendentes. <em>Recentrar</em> e
+            aberto, ou a profundidade e o histórico Voltar/Avançar no pedigree/descendentes. <em>Recentrar</em> e
             <em>Guardar PNG</em> só aparecem onde fazem sentido.
           </li>
           <li>
@@ -237,12 +237,33 @@
         <p>Todas são opções do seletor <em>Vista</em>; fechar uma vista volta ao leque.</p>
         <ul>
           <li><strong>Tabela</strong> — a lista de pessoas com filtros (nome, apelido, sexo, vivos/falecidos, local de nascimento) e colunas ordenáveis; um clique abre a pessoa.</li>
-          <li><strong>Pedigree</strong> — ascendentes para a direita, 2–6 gerações (escolhidas na zona <em>Árvore</em> do painel de controlos), em SVG simples com zoom, arrasto e clique para recentrar.</li>
+          <li><strong>Pedigree</strong> — ascendentes para a direita, 2–6 gerações (escolhidas na zona <em>Árvore</em> do painel de controlos), em SVG simples com zoom pela roda e arrasto. Os filhos da pessoa central aparecem à esquerda, no prolongamento do eixo horizontal.</li>
           <li><strong>Descendentes</strong> — filhos para baixo, 3, 5, 8, 13, 21 ou 34 gerações (a zona <em>Árvore</em> do painel guarda a profundidade de cada modo); os irmãos ficam lado a lado, as linhas nunca se cruzam e quem tem filhos mostra ao lado o cônjuge dessa união numa meia-caixa discreta (<span aria-hidden="true">⚭</span>), com <code>+N</code> para os outros casamentos.</li>
           <li><strong>Estatísticas</strong> — totais, mais antiga/mais recente, idade média à morte, endogamia (irmãos e primos do 1.º ao 4.º grau), apelidos, nascimentos e óbitos por década, locais de nascimento e lacunas dos dados.</li>
           <li><strong>Cronologia</strong> — todos os eventos datados por década ou por ano, empilhados por tipo.</li>
           <li><strong>Locais</strong> — eventos e pessoas agrupados por local, com filtro e ordenação.</li>
         </ul>
+        <h3>Navegar pelas árvores</h3>
+        <p>
+          As árvores são janelas móveis com uma profundidade fixa. Um clique numa
+          <strong>caixa sólida</strong> só abre os detalhes dessa pessoa; não muda o centro.
+          Passe o rato sobre uma caixa sólida, ou foque-a com o teclado, para revelar as suas
+          <strong>caixas ténues</strong>. Clicar numa caixa ténue move a janela uma geração em
+          direção a esse ramo, mantendo a mesma vista e profundidade:
+        </p>
+        <ul>
+          <li><strong>Pedigree</strong> — os filhos não desenhados da pessoa central surgem ténues à esquerda. Um ascendente no limite exterior mostra os pais para além dele, à direita. Ascendentes ténues do lado paterno centram o pai; os do lado materno centram a mãe; um filho ténue centra esse filho.</li>
+          <li><strong>Descendentes</strong> — os pais não desenhados da pessoa central surgem ténues por cima. Um descendente no limite exterior mostra os filhos não desenhados por baixo. Um pai ténue centra esse pai; um filho ténue centra o descendente seguinte da pessoa central nesse caminho.</li>
+        </ul>
+        <p>
+          Só são sugeridos parentes em linha reta: irmãos, tios, tias e parceiros nunca são
+          destinos. As caixas ténues também se alcançam com <kbd>Tab</kbd> e abrem com
+          <kbd>Enter</kbd> ou <kbd>Espaço</kbd>. Use <em>← Voltar</em> e <em>Avançar →</em> na
+          zona <em>Árvore</em> (ou <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd>) para
+          rever vistas anteriores; repõem a pessoa central, a profundidade, o zoom e o arrasto.
+          Uma seleção sólida não cria histórico e as caixas ténues nunca entram numa exportação
+          PNG.
+        </p>
         <figure class="doc-figure">
           <img src="img/estatisticas.png" width="1200" height="800" alt="Vista de estatísticas com o painel de endogamia primeiro" />
           <figcaption>A vista de estatísticas organiza os painéis em colunas; o de endogamia vem primeiro.</figcaption>
@@ -302,7 +323,11 @@
             <tr><td>Leque</td><td>Roda</td><td>Zoom</td></tr>
             <tr><td>Leque</td><td>Arrastar</td><td>Mover</td></tr>
             <tr><td>Leque</td><td><kbd>Enter</kbd> num sector focado</td><td>Abrir a pessoa</td></tr>
-            <tr><td>Árvores</td><td>Roda / arrastar / clique</td><td>Zoom, mover, recentrar</td></tr>
+            <tr><td>Árvores</td><td>Roda / arrastar</td><td>Zoom / mover</td></tr>
+            <tr><td>Árvores</td><td>Pairar ou focar uma caixa sólida</td><td>Mostrar destinos ténues a uma geração</td></tr>
+            <tr><td>Árvores</td><td>Clicar ou <kbd>Enter</kbd> numa caixa sólida</td><td>Abrir a pessoa no painel de detalhes apenas</td></tr>
+            <tr><td>Árvores</td><td>Clicar ou <kbd>Enter</kbd> numa caixa ténue</td><td>Mover o centro uma geração em direção a esse ramo</td></tr>
+            <tr><td>Árvores</td><td><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Voltar / Avançar: repor o centro, profundidade, zoom e arrasto anteriores</td></tr>
             <tr><td>Visor de imagens</td><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Ampliar / reduzir</td></tr>
             <tr><td>Visor de imagens</td><td><kbd>0</kbd> / <kbd>1</kbd></td><td>Ajustar / 100%</td></tr>
             <tr><td>Visor de imagens</td><td><kbd>R</kbd></td><td>Rodar 90°</td></tr>
@@ -355,7 +380,7 @@
         </p>
         <p>
           <a class="btn primary" href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Enviar comentários</a>
-          <a class="btn ghost" href="../FamilyTree_1.2.0_x64_en-US.msi" download>Transferir o FamilyTree$11.2.0</a>
+          <a class="btn ghost" href="../FamilyTree_1.2.1_x64_en-US.msi" download>Transferir o FamilyTree 1.2.1</a>
         </p>
 
         <nav class="doc-nav" aria-label="Navegação da página">
@@ -367,7 +392,7 @@
 
     <footer class="site">
       <div class="wrap">
-        <span>FamilyTree v1.2.0 · 13 de dezembro de 2026</span>
+        <span>FamilyTree v1.2.1 · 18 de dezembro de 2026</span>
         <span>
           <a href="../index.html">Apresentação</a> ·
           <a href="https://forms.gle/ADcQSqGmD479ZSzAA" target="_blank" rel="noopener">Comentários</a> ·
